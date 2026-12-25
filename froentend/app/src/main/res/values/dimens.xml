@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Default (small phones < 360dp) -->
+    <dimen name="auth_header_height">240dp</dimen>
+    <dimen name="detail_hero_height">280dp</dimen>
+    <dimen name="machine_hero_height">240dp</dimen>
+    <dimen name="qr_card_height">250dp</dimen>
+    <dimen name="scan_frame_size">220dp</dimen>
+    <dimen name="splash_logo_size">150dp</dimen>
+    <dimen name="screen_padding_horizontal">16dp</dimen>
+</resources>

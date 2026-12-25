@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Medium phones (360dp - 479dp) -->
+    <dimen name="auth_header_height">300dp</dimen>
+    <dimen name="detail_hero_height">360dp</dimen>
+    <dimen name="machine_hero_height">320dp</dimen>
+    <dimen name="qr_card_height">300dp</dimen>
+    <dimen name="scan_frame_size">280dp</dimen>
+    <dimen name="splash_logo_size">180dp</dimen>
+    <dimen name="screen_padding_horizontal">20dp</dimen>
+</resources>
