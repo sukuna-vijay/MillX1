@@ -51,19 +51,22 @@ if (!$tokenQuery || mysqli_num_rows($tokenQuery) === 0) {
 }
 
 /**
- * ✅ Fetch active products (machine + price + stock)
+ * ✅ Fetch products (prices + optional stock)
  */
 $productQuery = mysqli_query(
     $conn,
     "SELECT 
-        m.id AS machine_id,
-        m.machine_name,
-        IFNULL(p.price, 0) AS price,
-        IFNULL(s.available_stock, 0) AS available_stock
-     FROM machines m
-     LEFT JOIN prices p ON m.id = p.machine_id
-     LEFT JOIN stock s ON m.id = s.machine_id
-     WHERE m.machine_status = 'active'"
+        p.product_id AS product_id,
+        p.machine_id,
+        p.product_name,
+        p.price,
+        p.unit,
+        p.description,
+        p.image,
+        IFNULL(s.product_quantity, 0) AS available_stock
+     FROM prices p
+     LEFT JOIN stock s ON p.product_id = s.product_id
+     ORDER BY p.product_id DESC"
 );
 
 $products = [];

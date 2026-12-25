@@ -9,16 +9,15 @@ public class ApiClient {
     public static final String BASE_URL = "http://10.206.60.80/millx_api/";
     private static Retrofit retrofit = null;
 
-    public static  Retrofit getClient() {
+    public static Retrofit getClient() {
         if (retrofit == null) {
+            final SessionManager sessionManager = new SessionManager(App.getContext());
             okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
                     .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                     .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                     .writeTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
                     .addInterceptor(chain -> {
                         okhttp3.Request original = chain.request();
-
-                        SessionManager sessionManager = new SessionManager(App.getContext());
                         String token = sessionManager.getAuthToken();
 
                         if (token != null && !token.isEmpty()) {
