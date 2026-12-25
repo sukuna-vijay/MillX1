@@ -6,17 +6,26 @@ import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 import android.widget.ImageView;
-import android.widget.LinearLayout;
 import android.widget.Toast;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.recyclerview.widget.RecyclerView;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
+import com.bumptech.glide.Glide;
+import java.util.ArrayList;
+import java.util.List;
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class MainActivity extends AppCompatActivity {
 
     private boolean doubleBackToExitPressedOnce = false;
+    private RecyclerView recyclerView;
+    private MachineAdapter adapter;
+    private List<Machine> machineList = new ArrayList<>();
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout swipeRefreshLayout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -24,156 +33,110 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
 
         SessionManager sessionManager = new SessionManager(this);
-        String userName = sessionManager.getUserName();
-        android.widget.TextView tvWelcome = findViewById(R.id.tv_welcome_name);
-        if (tvWelcome != null) {
-            tvWelcome.setText("Welcome " + userName);
+
+        // Header Avatar
+        ImageView ivAvatar = findViewById(R.id.iv_user_avatar);
+        if (ivAvatar != null) {
+            String userImage = sessionManager.getUserImage();
+            if (userImage != null && !userImage.isEmpty()) {
+                String fullUrl = ApiClient.BASE_URL + userImage.replace("../", "");
+                Glide.with(this)
+                        .load(fullUrl)
+                        .placeholder(R.drawable.ic_user_profile)
+                        .error(R.drawable.ic_user_profile)
+                        .into(ivAvatar);
+            }
+            ivAvatar.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, ProfileActivity.class)));
         }
 
-        SwipeRefreshLayout swipeRefresh = findViewById(R.id.swipe_refresh);
-        if (swipeRefresh != null) {
-            swipeRefresh.setOnRefreshListener(() -> {
-                // Refresh logic (e.g., re-check session or reload status)
-                if (tvWelcome != null) {
-                    tvWelcome.setText("Welcome " + sessionManager.getUserName());
-                }
-                // Simulate network delay
-                new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                    swipeRefresh.setRefreshing(false);
-                }, 1000);
-            });
-        }
-
+        // Notification Button
         ImageView btnNotification = findViewById(R.id.btn_notification);
         if (btnNotification != null) {
-            btnNotification.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, NotificationActivity.class);
-                    startActivity(intent);
-                }
-            });
+            btnNotification.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, NotificationActivity.class)));
         }
 
-        LinearLayout navHome = findViewById(R.id.nav_home);
-        if (navHome != null) {
-            navHome.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    // Already on User Home
-                }
-            });
+        // RecyclerView Setup
+        recyclerView = findViewById(R.id.recycler_view_machines);
+        if (recyclerView != null) {
+            recyclerView.setLayoutManager(new androidx.recyclerview.widget.GridLayoutManager(this, 2));
+            adapter = new MachineAdapter(this, machineList, machine -> {
+                Intent intent = new Intent(MainActivity.this, MachineDetailsActivity.class);
+                intent.putExtra("machine_data", machine);
+                startActivity(intent);
+            }, false);
+            recyclerView.setAdapter(adapter);
+            fetchMachines();
+
+            // Swipe Refresh
+            swipeRefreshLayout = findViewById(R.id.swipe_refresh);
+            if (swipeRefreshLayout != null) {
+                swipeRefreshLayout.setOnRefreshListener(this::fetchMachines);
+            }
         }
 
-        LinearLayout navMenu = findViewById(R.id.nav_menu);
-        if (navMenu != null) {
-            navMenu.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, MenuActivity.class);
-                    startActivity(intent);
-                }
-            });
+        // Bottom Navigation
+        findViewById(R.id.nav_home).setOnClickListener(v -> {
+            fetchMachines();
+        });
+
+        View btnProducts = findViewById(R.id.nav_products);
+        if (btnProducts != null) {
+            btnProducts.setOnClickListener(v -> startActivity(new Intent(MainActivity.this, ProductsActivity.class)));
         }
 
-        LinearLayout navProfile = findViewById(R.id.nav_profile);
-        if (navProfile != null) {
-            navProfile.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, ProfileActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
+        findViewById(R.id.nav_orders).setOnClickListener(v -> startActivity(new Intent(MainActivity.this, MyOrdersActivity.class)));
 
-        View btnMachineStatus = findViewById(R.id.btn_machine_status);
-        if (btnMachineStatus != null) {
-            btnMachineStatus.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, MachineStatusActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
+        findViewById(R.id.nav_profile).setOnClickListener(v -> startActivity(new Intent(MainActivity.this, ProfileActivity.class)));
 
-        View btnPrices = findViewById(R.id.btn_prices);
-        if (btnPrices != null) {
-            btnPrices.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, CurrentPricesActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
-
-        View btnStockCheck = findViewById(R.id.btn_stock_check);
-        if (btnStockCheck != null) {
-            btnStockCheck.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, StockAvailableActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
-
-        // AI Quality Check Button
-        MaterialCardView btnAiQualityCheck = findViewById(R.id.btn_ai_quality_check);
-        if (btnAiQualityCheck != null) {
-            btnAiQualityCheck.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, AiQualityCheckActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
-
-        // Book Order Button
-        MaterialButton btnBookOrder = findViewById(R.id.btn_book_order);
-        if (btnBookOrder != null) {
-            btnBookOrder.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, BookOrderActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
-
-        // My Orders Button
-        MaterialButton btnMyOrders = findViewById(R.id.btn_my_orders);
-        if (btnMyOrders != null) {
-            btnMyOrders.setOnClickListener(new View.OnClickListener() {
-                @Override
-                public void onClick(View v) {
-                    Intent intent = new Intent(MainActivity.this, MyOrdersActivity.class);
-                    startActivity(intent);
-                }
-            });
-        }
-
-        // Handle back press using the modern API (replacing deprecated onBackPressed)
+        // Handle back press
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override
             public void handleOnBackPressed() {
                 if (doubleBackToExitPressedOnce) {
-                    finishAffinity(); // Close the app
+                    finishAffinity();
                     return;
                 }
 
                 doubleBackToExitPressedOnce = true;
                 Toast.makeText(MainActivity.this, "Please click BACK again to exit", Toast.LENGTH_SHORT).show();
 
-                new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
-                    @Override
-                    public void run() {
-                        doubleBackToExitPressedOnce = false;
-                    }
+                new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                    doubleBackToExitPressedOnce = false;
                 }, 2000);
+            }
+        });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fetchMachines();
+    }
+
+    private void fetchMachines() {
+        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+        Call<List<Machine>> call = apiService.getUserMachines();
+
+        call.enqueue(new Callback<List<Machine>>() {
+            @Override
+            public void onResponse(Call<List<Machine>> call, Response<List<Machine>> response) {
+                if (swipeRefreshLayout != null) {
+                    swipeRefreshLayout.setRefreshing(false);
+                }
+                if (response.isSuccessful() && response.body() != null) {
+                    machineList = response.body();
+                    adapter.updateList(machineList);
+                } else {
+                    Toast.makeText(MainActivity.this, "Failed to load machines", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<List<Machine>> call, Throwable t) {
+                if (swipeRefreshLayout != null) {
+                    swipeRefreshLayout.setRefreshing(false);
+                }
+                Toast.makeText(MainActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });
     }

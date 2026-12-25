@@ -43,7 +43,8 @@ public class AddNewProductActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> galleryLauncher;
     private ActivityResultLauncher<String[]> permissionLauncher;
 
-    private EditText editName, editPrice, editDescription, editUnit;
+    private EditText editName, editPrice;
+    private android.widget.RadioGroup rgUnit;
     private File photoFile;
 
     @Override
@@ -56,8 +57,7 @@ public class AddNewProductActivity extends AppCompatActivity {
 
         editName = findViewById(R.id.edit_product_name);
         editPrice = findViewById(R.id.edit_price);
-        editUnit = findViewById(R.id.edit_unit);
-        editDescription = findViewById(R.id.edit_description);
+        rgUnit = findViewById(R.id.rg_unit);
         // editStock is present in XML but not in DB currently. Ignoring.
 
         MaterialCardView btnUpload = findViewById(R.id.btn_upload_image);
@@ -82,19 +82,23 @@ public class AddNewProductActivity extends AppCompatActivity {
     private void addProduct() {
         String name = editName.getText().toString().trim();
         String priceStr = editPrice.getText().toString().trim();
-        String netWeight = editUnit.getText().toString().trim();
-        String description = editDescription.getText().toString().trim();
 
-        if (name.isEmpty() || priceStr.isEmpty() || netWeight.isEmpty()) {
-            Toast.makeText(this, "Name, Price, and Net Weight are required", Toast.LENGTH_SHORT).show();
+        int selectedUnitId = rgUnit.getCheckedRadioButtonId();
+        String unitValue = "kg"; // default
+        if (selectedUnitId == R.id.rb_bag) {
+            unitValue = "bag";
+        }
+
+        if (name.isEmpty() || priceStr.isEmpty()) {
+            Toast.makeText(this, "Name and Price are required", Toast.LENGTH_SHORT).show();
             return;
         }
 
         // Prepare Request
         RequestBody namePart = RequestBody.create(MediaType.parse("text/plain"), name);
         RequestBody pricePart = RequestBody.create(MediaType.parse("text/plain"), priceStr);
-        RequestBody unitPart = RequestBody.create(MediaType.parse("text/plain"), netWeight); // Mapped to Net Weight
-        RequestBody descPart = RequestBody.create(MediaType.parse("text/plain"), description);
+        RequestBody unitPart = RequestBody.create(MediaType.parse("text/plain"), unitValue);
+        RequestBody descPart = RequestBody.create(MediaType.parse("text/plain"), "");
 
         MultipartBody.Part imagePart = null;
         if (photoFile != null) {
@@ -102,8 +106,10 @@ public class AddNewProductActivity extends AppCompatActivity {
             imagePart = MultipartBody.Part.createFormData("image", photoFile.getName(), requestFile);
         }
 
+        RequestBody machineIdPart = RequestBody.create(MediaType.parse("text/plain"), "");
+
         ApiService apiService = ApiClient.getClient().create(ApiService.class);
-        apiService.addProduct(namePart, pricePart, unitPart, descPart, imagePart)
+        apiService.addProduct(namePart, pricePart, unitPart, descPart, machineIdPart, imagePart)
                 .enqueue(new Callback<ResponseBody>() {
                     @Override
                     public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {

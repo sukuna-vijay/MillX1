@@ -48,6 +48,12 @@ public class ManageCustomerOrdersActivity extends AppCompatActivity implements P
         fetchProducts();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fetchProducts();
+    }
+
     private void initViews() {
         MaterialCardView btnBack = findViewById(R.id.btn_back);
         if (btnBack != null) {
@@ -81,7 +87,7 @@ public class ManageCustomerOrdersActivity extends AppCompatActivity implements P
 
     private void fetchProducts() {
         apiService = ApiClient.getClient().create(ApiService.class);
-        Call<List<Product>> call = apiService.getAdminPrices();
+        Call<List<Product>> call = apiService.getAdminPrices(null);
         call.enqueue(new Callback<List<Product>>() {
             @Override
             public void onResponse(Call<List<Product>> call, Response<List<Product>> response) {
@@ -90,16 +96,15 @@ public class ManageCustomerOrdersActivity extends AppCompatActivity implements P
                     productList = response.body();
                     adapter.updateList(productList);
                 } else {
-                    Toast.makeText(ManageCustomerOrdersActivity.this, "Failed to load products", Toast.LENGTH_SHORT)
-                            .show();
+                    Toast.makeText(ManageCustomerOrdersActivity.this, "Server Error: " + response.code(), Toast.LENGTH_SHORT).show();
                 }
             }
 
             @Override
             public void onFailure(Call<List<Product>> call, Throwable t) {
                 if (swipeRefresh != null) swipeRefresh.setRefreshing(false);
-                Toast.makeText(ManageCustomerOrdersActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT)
-                        .show();
+                android.util.Log.e("ManageOrders", "Load failed: " + t.getMessage());
+                Toast.makeText(ManageCustomerOrdersActivity.this, "Load failed: " + t.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
     }

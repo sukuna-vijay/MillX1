@@ -27,11 +27,61 @@ public class AdminOrder {
     @SerializedName("created_at")
     private String date;
     
-    @SerializedName("price")
-    private String price;
 
     @SerializedName("unit")
     private String unit;
+
+    @SerializedName("price")
+    private String price;
+
+    public String getPrice() {
+        return price;
+    }
+
+    public String getUnit() {
+        return unit;
+    }
+
+
+
+    @SerializedName("address")
+    private String address;
+
+    @SerializedName("order_ref")
+    private String orderRef;
+
+    @SerializedName("total_amount")
+    private double totalAmount;
+
+    @SerializedName("collection_method")
+    private String collectionMethod;
+
+    @SerializedName("payment_method")
+    private String paymentMethod;
+
+    @SerializedName("payment_status")
+    private String paymentStatus;
+
+    @SerializedName("upi_txn_ref")
+    private String upiTxnRef;
+
+    @SerializedName("payment_proof_image")
+    private String paymentProofImage;
+
+    @SerializedName("payment_rejection_reason")
+    private String paymentRejectionReason;
+
+    public String getAddress() { return address; }
+    public String getOrderRef() { return orderRef; }
+    public double getTotalAmount() { return totalAmount; }
+    public String getCollectionMethod() { return collectionMethod; }
+    public String getPaymentMethod() { return paymentMethod; }
+    public String getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(String paymentStatus) { this.paymentStatus = paymentStatus; }
+    public String getUpiTxnRef() { return upiTxnRef; }
+    public String getPaymentProofImage() { return paymentProofImage; }
+    public String getPaymentRejectionReason() { return paymentRejectionReason; }
+    public void setPaymentRejectionReason(String reason) { this.paymentRejectionReason = reason; }
 
     public int getOrderId() {
         return orderId;
@@ -63,13 +113,5 @@ public class AdminOrder {
 
     public String getDate() {
         return date;
-    }
-
-    public String getPrice() {
-        return price;
-    }
-
-    public String getUnit() {
-        return unit;
     }
 }

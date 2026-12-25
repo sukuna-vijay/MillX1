@@ -33,7 +33,8 @@ public class AdminProfileActivity extends AppCompatActivity {
     private android.widget.EditText etName, etEmail, etPhone;
     private android.widget.TextView tvHeaderName, tvHeaderPhone;
     private Integer userId;
-    private Uri selectedImageUri;
+    private Uri selectedImageUri, cameraImageUri;
+    private ActivityResultLauncher<com.canhub.cropper.CropImageContractOptions> cropImageLauncher;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,9 +93,13 @@ public class AdminProfileActivity extends AppCompatActivity {
                         etPhone.setText(data.phone);
 
                     if (data.profileImage != null && !data.profileImage.isEmpty()) {
-                        String imageUrl = ApiClient.BASE_URL + data.profileImage;
+                        String imageUrl = data.profileImage.startsWith("http")
+                                ? data.profileImage
+                                : ApiClient.BASE_URL + data.profileImage.replace("../", "");
+                        new SessionManager(AdminProfileActivity.this).updateSession(data.name, data.phone, data.profileImage);
                         com.bumptech.glide.Glide.with(AdminProfileActivity.this)
                                 .load(imageUrl)
+                                .circleCrop()
                                 .placeholder(R.drawable.ic_admin_profile)
                                 .error(R.drawable.ic_admin_profile)
                                 .into(imgProfile);
@@ -155,6 +160,7 @@ public class AdminProfileActivity extends AppCompatActivity {
                                     String imageUrl = ApiClient.BASE_URL + data.profileImage;
                                     com.bumptech.glide.Glide.with(AdminProfileActivity.this)
                                             .load(imageUrl)
+                                            .circleCrop()
                                             .placeholder(R.drawable.ic_admin_profile)
                                             .error(R.drawable.ic_admin_profile)
                                             .into(imgProfile);
@@ -209,15 +215,33 @@ public class AdminProfileActivity extends AppCompatActivity {
     }
 
     private void setupLaunchers() {
+        cropImageLauncher = registerForActivityResult(
+                new com.canhub.cropper.CropImageContract(),
+                result -> {
+                    if (result.isSuccessful() && result.getUriContent() != null) {
+                        selectedImageUri = result.getUriContent();
+                        com.bumptech.glide.Glide.with(this)
+                                .load(selectedImageUri)
+                                .circleCrop()
+                                .placeholder(R.drawable.ic_admin_profile)
+                                .error(R.drawable.ic_admin_profile)
+                                .into(imgProfile);
+                    }
+                });
+
         // Camera Result
         cameraLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
-                    if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        Bundle extras = result.getData().getExtras();
-                        Bitmap imageBitmap = (Bitmap) extras.get("data");
-                        imgProfile.setImageBitmap(imageBitmap);
-                        selectedImageUri = getImageUri(imageBitmap);
+                    if (result.getResultCode() == RESULT_OK) {
+                        if (cameraImageUri != null) {
+                            startCrop(cameraImageUri);
+                        } else if (result.getData() != null && result.getData().getExtras() != null) {
+                            Bitmap imageBitmap = (Bitmap) result.getData().getExtras().get("data");
+                            if (imageBitmap != null) {
+                                startCrop(getImageUri(imageBitmap));
+                            }
+                        }
                     }
                 });
 
@@ -226,13 +250,9 @@ public class AdminProfileActivity extends AppCompatActivity {
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                        selectedImageUri = result.getData().getData();
-                        if (selectedImageUri != null) {
-                            com.bumptech.glide.Glide.with(this)
-                                    .load(selectedImageUri)
-                                    .placeholder(R.drawable.ic_admin_profile)
-                                    .error(R.drawable.ic_admin_profile)
-                                    .into(imgProfile);
+                        Uri uri = result.getData().getData();
+                        if (uri != null) {
+                            startCrop(uri);
                         }
                     }
                 });
@@ -255,6 +275,17 @@ public class AdminProfileActivity extends AppCompatActivity {
                                 .show();
                     }
                 });
+    }
+
+    private void startCrop(Uri uri) {
+        if (uri == null) return;
+        com.canhub.cropper.CropImageOptions options = new com.canhub.cropper.CropImageOptions();
+        options.guidelines = com.canhub.cropper.CropImageView.Guidelines.ON;
+        options.aspectRatioX = 1;
+        options.aspectRatioY = 1;
+        options.fixAspectRatio = true;
+        options.cropShape = com.canhub.cropper.CropImageView.CropShape.OVAL;
+        cropImageLauncher.launch(new com.canhub.cropper.CropImageContractOptions(uri, options));
     }
 
     private Uri getImageUri(Bitmap inImage) {

@@ -1,5 +1,6 @@
 <?php
 include "../config/db.php";
+include "../config/activity_helper.php";
 
 $id = $_POST['product_id'] ?? '';
 $name = $_POST['product_name'] ?? '';
@@ -33,6 +34,7 @@ if ($imagePath) {
 }
 
 if($stmt->execute()){
+     logActivity($conn, 'stock_updated', 'Stock Updated', "$name ($qty $unit)", null, intval($id));
      echo json_encode(["status"=>"success", "message"=>"Stock updated"]);
 } else {
      echo json_encode(["status"=>"error", "message"=>$stmt->error]);

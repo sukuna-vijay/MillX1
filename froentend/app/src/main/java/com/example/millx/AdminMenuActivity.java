@@ -93,16 +93,24 @@ public class AdminMenuActivity extends AppCompatActivity {
             });
         }
 
+        MaterialCardView menuPaymentSettings = findViewById(R.id.menu_payment_settings);
+        if (menuPaymentSettings != null) {
+            menuPaymentSettings.setOnClickListener(v -> {
+                Intent intent = new Intent(AdminMenuActivity.this, AdminPaymentSettingsActivity.class);
+                startActivity(intent);
+            });
+        }
+
         MaterialCardView menuLogout = findViewById(R.id.menu_logout);
         if (menuLogout != null) {
-            menuLogout.setOnClickListener(v -> {
+            menuLogout.setOnClickListener(v -> LogoutConfirmDialog.show(AdminMenuActivity.this, () -> {
                 new SessionManager(AdminMenuActivity.this).logoutUser();
 
                 Intent intent = new Intent(AdminMenuActivity.this, RoleSelectionActivity.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);
                 finish();
-            });
+            }));
         }
     }
 
@@ -127,8 +135,9 @@ public class AdminMenuActivity extends AppCompatActivity {
             tvPhone.setText(phone);
 
         if (profileImg != null && image != null && !image.isEmpty()) {
+            String imageUrl = image.startsWith("http") ? image : ApiClient.BASE_URL + image.replace("../", "");
             com.bumptech.glide.Glide.with(this)
-                    .load(image)
+                    .load(imageUrl)
                     .placeholder(R.drawable.ic_admin_profile)
                     .error(R.drawable.ic_admin_profile)
                     .into(profileImg);

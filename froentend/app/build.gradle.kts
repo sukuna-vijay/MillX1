@@ -29,13 +29,6 @@ android {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
-
-    // This helps identify which specific APIs are deprecated
-    allprojects {
-        tasks.withType<JavaCompile>().configureEach {
-            options.compilerArgs.add("-Xlint:deprecation")
-        }
-    }
 }
 
 dependencies {
@@ -57,6 +50,9 @@ dependencies {
     implementation(libs.camerax.camera2)
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
+    implementation("com.vanniktech:android-image-cropper:4.5.0")
+
+
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.ext.junit)

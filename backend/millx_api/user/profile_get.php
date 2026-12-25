@@ -1,34 +1,37 @@
 <?php
-// include "../auth/check_user.php"; // File does not exist
 include "../config/db.php";
 header("Content-Type: application/json");
 
-$user_id = $_GET['user_id'] ?? 0;
+$headers = getallheaders();
+$authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+$token = (strpos($authHeader, 'Bearer ') === 0) ? substr($authHeader, 7) : trim($authHeader);
+$token = mysqli_real_escape_string($conn, $token);
 
+$authUserId = 0;
+if ($token !== '') {
+    $tq = mysqli_query($conn, "SELECT user_id FROM user_tokens WHERE token = '$token' LIMIT 1");
+    if ($tq && mysqli_num_rows($tq) > 0) {
+        $authUserId = intval(mysqli_fetch_assoc($tq)['user_id']);
+    }
+}
 
-/* Fetch user profile */
-$q = mysqli_query($conn, "
-    SELECT 
-        name,
-        email,
-        phone,
-        address,
-        profile_image
-    FROM users
-    WHERE id = '$user_id'
-");
-
-if (!$q || mysqli_num_rows($q) == 0) {
-    echo json_encode([
-        "status" => "error",
-        "message" => "User not found"
-    ]);
+$user_id = $authUserId > 0 ? $authUserId : intval($_GET['user_id'] ?? 0);
+if ($user_id <= 0) {
+    echo json_encode(["status" => "error", "message" => "Unauthorized"]);
     exit;
 }
 
-$user = mysqli_fetch_assoc($q);
+$stmt = $conn->prepare("SELECT name, email, phone, address, profile_image FROM users WHERE id = ? LIMIT 1");
+$stmt->bind_param("i", $user_id);
+$stmt->execute();
+$res = $stmt->get_result();
 
-/* Attach relative image path */
+if ($res->num_rows === 0) {
+    echo json_encode(["status" => "error", "message" => "User not found"]);
+    exit;
+}
+
+$user = $res->fetch_assoc();
 if (!empty($user['profile_image'])) {
     $user['profile_image'] = "uploads/profiles/" . $user['profile_image'];
 } else {

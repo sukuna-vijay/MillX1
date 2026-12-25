@@ -11,13 +11,9 @@ function catch_error($errno, $errstr, $errfile, $errline) {
 }
 set_error_handler("catch_error");
 
-$authHeader = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? "";
-if (empty($authHeader) && function_exists('apache_request_headers')) {
-    $h = apache_request_headers();
-    $authHeader = $h['Authorization'] ?? $h['authorization'] ?? "";
-}
-
-$token = (strpos($authHeader, 'Bearer ') === 0) ? trim(substr($authHeader, 7)) : trim($authHeader);
+$headers = getallheaders();
+$authHeader = $headers['Authorization'] ?? '';
+$token = (strpos($authHeader, 'Bearer ') === 0) ? substr($authHeader, 7) : trim($authHeader);
 $token = mysqli_real_escape_string($conn, $token);
 
 if ($token === '') {
@@ -35,7 +31,17 @@ $user_id = mysqli_fetch_assoc($tokenQuery)['user_id'];
 // Try the query. If it fails, log the SQL error.
 $sql = "SELECT 
             o.id AS order_id,
+            o.order_ref,
             o.quantity,
+            o.unit_price,
+            o.total_amount,
+            o.address,
+            o.collection_method,
+            o.payment_method,
+            o.payment_status,
+            o.upi_txn_ref,
+            o.payment_proof_image,
+            o.payment_rejection_reason,
             o.order_status,
             o.created_at,
             p.product_name,
@@ -44,7 +50,7 @@ $sql = "SELECT
             p.unit
          FROM orders o
          LEFT JOIN prices p ON o.product_id = p.product_id
-         WHERE o.user_id = $user_id
+         WHERE o.user_id = $user_id AND COALESCE(o.user_hidden, 0) = 0
          ORDER BY o.created_at DESC";
 
 $q = mysqli_query($conn, $sql);

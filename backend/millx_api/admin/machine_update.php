@@ -3,6 +3,8 @@ error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
 include "../config/db.php";
+include "../config/activity_helper.php";
+include "../config/fcm_helper.php";
 
 header("Content-Type: application/json");
 
@@ -71,6 +73,8 @@ $sql = "UPDATE machines SET
     WHERE id = '$id'";
 
 if (mysqli_query($conn, $sql)) {
+    logActivity($conn, 'machine_updated', 'Machine Details Updated', "$machine_name ($machine_status)", null, $id);
+    notifyAllCustomers($conn, 'Machine Status Updated', "The machine status ($machine_name: $machine_status) has been updated. Open MillX to view the latest information.", 'system', $id, 'user_home');
     echo json_encode([
         "status" => "success",
         "message" => "Machine updated successfully",

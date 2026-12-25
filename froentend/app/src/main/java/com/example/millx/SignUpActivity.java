@@ -1,6 +1,10 @@
 package com.example.millx;
 
+import android.content.Intent;
 import android.os.Bundle;
+import android.util.Patterns;
+import android.view.View;
+import android.widget.ProgressBar;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
@@ -14,7 +18,10 @@ import retrofit2.Response;
 
 public class SignUpActivity extends AppCompatActivity {
 
-    TextInputEditText etName, etEmail, etPhone, etPassword, etConfirmPassword;
+    private TextInputEditText etName, etEmail, etPhone, etPassword, etConfirmPassword;
+    private MaterialButton btnSignUp;
+    private ProgressBar progressSignup;
+    private boolean isSubmitting = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -26,67 +33,95 @@ public class SignUpActivity extends AppCompatActivity {
         etPhone = findViewById(R.id.edit_phone);
         etPassword = findViewById(R.id.edit_password);
         etConfirmPassword = findViewById(R.id.edit_confirm_password);
+        btnSignUp = findViewById(R.id.btn_sign_up);
+        progressSignup = findViewById(R.id.progress_signup);
 
-        MaterialButton btnSignUp = findViewById(R.id.btn_sign_up);
         btnSignUp.setOnClickListener(v -> registerUser());
     }
 
-    private void registerUser() {
+    private void setLoading(boolean loading) {
+        isSubmitting = loading;
+        btnSignUp.setEnabled(!loading);
+        btnSignUp.setText(loading ? "Sending OTP..." : "Sign Up");
+        if (progressSignup != null) {
+            progressSignup.setVisibility(loading ? View.VISIBLE : View.GONE);
+        }
+    }
 
-        String name = etName.getText().toString().trim();
-        String email = etEmail.getText().toString().trim();
-        String phone = etPhone.getText().toString().trim();
-        String password = etPassword.getText().toString().trim();
-        String confirm = etConfirmPassword.getText().toString().trim();
+    private void registerUser() {
+        if (isSubmitting) return;
+
+        String name = etName.getText() != null ? etName.getText().toString().trim() : "";
+        String email = etEmail.getText() != null ? etEmail.getText().toString().trim() : "";
+        String phone = etPhone.getText() != null ? etPhone.getText().toString().trim() : "";
+        String password = etPassword.getText() != null ? etPassword.getText().toString().trim() : "";
+        String confirm = etConfirmPassword.getText() != null ? etConfirmPassword.getText().toString().trim() : "";
 
         if (name.isEmpty() || email.isEmpty() || phone.isEmpty() || password.isEmpty() || confirm.isEmpty()) {
             Toast.makeText(this, "All fields required", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        if (!password.equals(confirm)) {
-            Toast.makeText(this, "Passwords do not match", Toast.LENGTH_SHORT).show();
+        if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            etEmail.setError("Enter a valid email address");
+            etEmail.requestFocus();
             return;
         }
 
-        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+        String cleanPhone = phone.replaceAll("\\s+", "");
+        if (!cleanPhone.matches("^[0-9+\\-]{8,15}$")) {
+            etPhone.setError("Enter a valid phone number");
+            etPhone.requestFocus();
+            return;
+        }
 
-        // ✅ SEND JSON (Passing 4 arguments: name, email, phone, password)
-        SignupRequest request = new SignupRequest(name, email, phone, password);
+        if (password.length() < 6) {
+            etPassword.setError("Password must be at least 6 characters");
+            etPassword.requestFocus();
+            return;
+        }
+
+        if (!password.equals(confirm)) {
+            etConfirmPassword.setError("Passwords do not match");
+            etConfirmPassword.requestFocus();
+            return;
+        }
+
+        setLoading(true);
+        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+        SignupRequest request = new SignupRequest(name, email, cleanPhone, password);
 
         apiService.signup(request).enqueue(new Callback<ApiResponse>() {
             @Override
             public void onResponse(Call<ApiResponse> call, Response<ApiResponse> response) {
-
+                setLoading(false);
                 if (response.isSuccessful()
                         && response.body() != null
-                        && "success".equals(response.body().status)) {
+                        && "success".equalsIgnoreCase(response.body().status)) {
 
                     Toast.makeText(SignUpActivity.this,
                             response.body().message,
                             Toast.LENGTH_SHORT).show();
 
-                    android.content.Intent intent = new android.content.Intent(SignUpActivity.this, VerifyCodeActivity.class);
-                    // Pass the role user, but type is signup
-                    intent.putExtra("role", "user"); 
-                    intent.putExtra("email", email); 
-                    intent.putExtra("type", "signup"); 
+                    Intent intent = new Intent(SignUpActivity.this, VerifyCodeActivity.class);
+                    intent.putExtra("role", "user");
+                    intent.putExtra("email", email);
+                    intent.putExtra("type", "signup");
                     startActivity(intent);
-                    finish(); // close signup screen
-
+                    finish();
                 } else {
-                    Toast.makeText(SignUpActivity.this,
-                            response.body() != null
-                                    ? response.body().message
-                                    : "Signup failed",
-                            Toast.LENGTH_SHORT).show();
+                    String err = (response.body() != null && response.body().message != null)
+                            ? response.body().message
+                            : "Signup failed";
+                    Toast.makeText(SignUpActivity.this, err, Toast.LENGTH_LONG).show();
                 }
             }
 
             @Override
             public void onFailure(Call<ApiResponse> call, Throwable t) {
+                setLoading(false);
                 Toast.makeText(SignUpActivity.this,
-                        "Error: " + t.getMessage(),
+                        "Network error: " + t.getMessage(),
                         Toast.LENGTH_LONG).show();
             }
         });

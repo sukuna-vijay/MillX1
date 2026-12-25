@@ -36,6 +36,9 @@ import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
 import android.database.Cursor;
+import androidx.recyclerview.widget.RecyclerView;
+import java.util.ArrayList;
+import java.util.List;
 
 public class EditMachineDetailsActivity extends AppCompatActivity {
 
@@ -46,10 +49,16 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> galleryLauncher;
     private ActivityResultLauncher<String[]> permissionLauncher;
 
-    private EditText editName, editId, editMinCapacity, editMaxCapacity, editUnit, editDescription;
+    private EditText editName;
     private Machine machine;
     private String currentStatus = "Running";
     private File photoFile;
+    private File productPhotoFile;
+    private boolean isSelectingMachineImage = true;
+    private ImageView productImgPreviewInDialog;
+    private RecyclerView rvProducts;
+    private MachineProductAdapter productAdapter;
+    private java.util.List<Product> products = new java.util.ArrayList<>();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -61,11 +70,6 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
         statusDot = findViewById(R.id.status_dot);
 
         editName = findViewById(R.id.edit_name);
-        editId = findViewById(R.id.edit_id);
-        editMinCapacity = findViewById(R.id.edit_min_capacity);
-        editMaxCapacity = findViewById(R.id.edit_max_capacity);
-        editUnit = findViewById(R.id.edit_unit);
-        editDescription = findViewById(R.id.edit_description);
 
         MaterialCardView btnChangePhoto = findViewById(R.id.btn_change_photo);
         View btnStatusDropdown = findViewById(R.id.btn_status_dropdown);
@@ -73,6 +77,8 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
         ImageView btnBack = findViewById(R.id.btn_back);
         ImageView btnDelete = findViewById(R.id.btn_delete);
         TextView btnCancel = findViewById(R.id.btn_cancel);
+        com.google.android.material.floatingactionbutton.FloatingActionButton btnAddProduct = findViewById(R.id.btn_add_product);
+        rvProducts = findViewById(R.id.rv_machine_products);
 
         // Receive Data
         if (getIntent().hasExtra("machine_data")) {
@@ -83,7 +89,10 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
         setupLaunchers();
 
         if (btnChangePhoto != null) {
-            btnChangePhoto.setOnClickListener(v -> showImageSourceDialog());
+            btnChangePhoto.setOnClickListener(v -> {
+                isSelectingMachineImage = true;
+                showImageSourceDialog();
+            });
         }
 
         if (btnStatusDropdown != null) {
@@ -105,6 +114,191 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
         if (btnSave != null) {
             btnSave.setOnClickListener(v -> updateMachine());
         }
+
+        if (btnAddProduct != null) {
+            btnAddProduct.setOnClickListener(v -> showAddProductDialog());
+        }
+
+        setupProductList();
+    }
+
+    private void setupProductList() {
+        if (rvProducts == null) return;
+        productAdapter = new MachineProductAdapter(this, products);
+        productAdapter.setOnProductLongClickListener((product, position) -> showProductOptionsDialog(product, position));
+        rvProducts.setAdapter(productAdapter);
+        fetchMachineProducts();
+    }
+
+    private void showProductOptionsDialog(Product product, int position) {
+        String[] options = {"Edit", "Delete"};
+        new AlertDialog.Builder(this)
+                .setTitle("Product Options")
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        showEditProductDialog(product);
+                    } else if (which == 1) {
+                        confirmDeleteProduct(product, position);
+                    }
+                })
+                .show();
+    }
+
+    private Product selectedProductToEdit;
+
+    private void showEditProductDialog(Product product) {
+        this.selectedProductToEdit = product;
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_product, null);
+        builder.setView(dialogView);
+
+        EditText editProductName = dialogView.findViewById(R.id.edit_product_name);
+        EditText editProductPrice = dialogView.findViewById(R.id.edit_product_price);
+        productImgPreviewInDialog = dialogView.findViewById(R.id.img_product_preview);
+        android.widget.RadioGroup rgUnit = dialogView.findViewById(R.id.rg_unit);
+        View btnSelectImage = dialogView.findViewById(R.id.btn_select_product_image);
+        View btnCancel = dialogView.findViewById(R.id.btn_dialog_cancel);
+        MaterialButton btnAdd = dialogView.findViewById(R.id.btn_dialog_add);
+        TextView tvDialogTitle = dialogView.findViewById(R.id.tv_dialog_title);
+        
+        if(tvDialogTitle != null) {
+            tvDialogTitle.setText("Edit Product");
+        }
+        btnAdd.setText("Save");
+
+        editProductName.setText(product.getName());
+        editProductPrice.setText(String.valueOf(product.getPrice()));
+
+        if ("Bag".equalsIgnoreCase(product.getUnit())) {
+            rgUnit.check(R.id.rb_bag);
+        } else {
+            rgUnit.check(R.id.rb_kg);
+        }
+
+        if (product.getImage() != null && !product.getImage().isEmpty()) {
+            Glide.with(this)
+                .load(ApiClient.BASE_URL + product.getImage().replace("../", ""))
+                .into(productImgPreviewInDialog);
+        }
+
+        AlertDialog dialog = builder.create();
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+        btnSelectImage.setOnClickListener(v -> {
+            isSelectingMachineImage = false;
+            showImageSourceDialog();
+        });
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnAdd.setOnClickListener(v -> {
+            String name = editProductName.getText().toString().trim();
+            String price = editProductPrice.getText().toString().trim();
+            String unit = "KG";
+            if (rgUnit.getCheckedRadioButtonId() == R.id.rb_bag) {
+                unit = "Bag";
+            }
+
+            if (name.isEmpty() || price.isEmpty()) {
+                Toast.makeText(this, "Name and Price are required", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            saveEditedProduct(product.getId(), name, price, unit, dialog);
+        });
+
+        productPhotoFile = null;
+        isSelectingMachineImage = true;
+
+        dialog.show();
+    }
+
+    private void saveEditedProduct(int productId, String name, String price, String unit, AlertDialog dialog) {
+        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+
+        RequestBody idPart = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(productId));
+        RequestBody namePart = RequestBody.create(MediaType.parse("text/plain"), name);
+        RequestBody pricePart = RequestBody.create(MediaType.parse("text/plain"), price);
+        RequestBody unitPart = RequestBody.create(MediaType.parse("text/plain"), unit);
+        RequestBody descPart = RequestBody.create(MediaType.parse("text/plain"), "Updated from Admin");
+
+        MultipartBody.Part imagePart = null;
+        if (productPhotoFile != null) {
+            RequestBody requestFile = RequestBody.create(MediaType.parse("image/*"), productPhotoFile);
+            imagePart = MultipartBody.Part.createFormData("image", productPhotoFile.getName(), requestFile);
+        }
+
+        apiService.updateProduct(idPart, namePart, pricePart, unitPart, descPart, imagePart)
+                .enqueue(new Callback<ResponseBody>() {
+                    @Override
+                    public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                        if (response.isSuccessful()) {
+                            Toast.makeText(EditMachineDetailsActivity.this, "Product updated successfully", Toast.LENGTH_SHORT).show();
+                            fetchMachineProducts();
+                            dialog.dismiss();
+                        } else {
+                            Toast.makeText(EditMachineDetailsActivity.this, "Failed to update product", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<ResponseBody> call, Throwable t) {
+                        Toast.makeText(EditMachineDetailsActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void confirmDeleteProduct(Product product, int position) {
+        new AlertDialog.Builder(this)
+                .setTitle("Delete Product")
+                .setMessage("Are you sure you want to delete " + product.getName() + "?")
+                .setPositiveButton("Delete", (dialog, which) -> deleteProduct(product, position))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteProduct(Product product, int position) {
+        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+        apiService.deleteProduct(new ProductRequest(product.getId())).enqueue(new Callback<ResponseBody>() {
+            @Override
+            public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                if (response.isSuccessful()) {
+                    Toast.makeText(EditMachineDetailsActivity.this, "Product deleted", Toast.LENGTH_SHORT).show();
+                    products.remove(position);
+                    if (productAdapter != null) productAdapter.notifyItemRemoved(position);
+                } else {
+                    Toast.makeText(EditMachineDetailsActivity.this, "Failed to delete product", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<ResponseBody> call, Throwable t) {
+                Toast.makeText(EditMachineDetailsActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    private void fetchMachineProducts() {
+        if (machine == null) return;
+        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+        apiService.getAdminPrices(machine.getId()).enqueue(new Callback<java.util.List<Product>>() {
+            @Override
+            public void onResponse(Call<java.util.List<Product>> call, Response<java.util.List<Product>> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    products.clear();
+                    products.addAll(response.body());
+                    if (productAdapter != null) productAdapter.notifyDataSetChanged();
+                } else {
+                    Toast.makeText(EditMachineDetailsActivity.this, "Server Error: " + response.code(), Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<java.util.List<Product>> call, Throwable t) {
+                android.util.Log.e("EditMachine", "Failed to load products: " + t.getMessage());
+                Toast.makeText(EditMachineDetailsActivity.this, "Failed to load products: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 
     private void populateFields() {
@@ -113,17 +307,6 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
 
         if (editName != null)
             editName.setText(machine.getMachineName());
-        if (editId != null)
-            editId.setText(String.valueOf(machine.getId())); // Or use machine.getDescription() if that's what's
-                                                             // intended
-        if (editMinCapacity != null)
-            editMinCapacity.setText(machine.getMinCapacity());
-        if (editMaxCapacity != null)
-            editMaxCapacity.setText(machine.getMaxCapacity());
-        if (editUnit != null)
-            editUnit.setText(machine.getUnit());
-        if (editDescription != null)
-            editDescription.setText(machine.getDescription());
 
         currentStatus = machine.getMachineStatus();
         if (machine.getImage() != null && !machine.getImage().isEmpty()) {
@@ -165,10 +348,10 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
 
     private void updateMachine() {
         String name = editName.getText().toString().trim();
-        String minCap = editMinCapacity.getText().toString().trim();
-        String maxCap = editMaxCapacity.getText().toString().trim();
-        String unit = editUnit.getText().toString().trim();
-        String description = editDescription.getText().toString().trim();
+        String minCap = "";
+        String maxCap = "";
+        String unit = "";
+        String description = "";
 
         if (name.isEmpty()) {
             Toast.makeText(this, "Name is required", Toast.LENGTH_SHORT).show();
@@ -227,9 +410,16 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
                     if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                         Bundle extras = result.getData().getExtras();
                         Bitmap imageBitmap = (Bitmap) extras.get("data");
-                        machineImgPreview.setImageBitmap(imageBitmap);
-                        // Save bitmap to file for upload
-                        photoFile = saveBitmapToFile(imageBitmap);
+                        if (isSelectingMachineImage) {
+                            machineImgPreview.setImageBitmap(imageBitmap);
+                            photoFile = saveBitmapToFile(imageBitmap);
+                        } else {
+                            if (productImgPreviewInDialog != null) {
+                                productImgPreviewInDialog.setImageBitmap(imageBitmap);
+                                productImgPreviewInDialog.setPadding(0, 0, 0, 0);
+                            }
+                            productPhotoFile = saveBitmapToFile(imageBitmap);
+                        }
                     }
                 });
 
@@ -241,9 +431,16 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
                         try {
                             Bitmap bitmap = MediaStore.Images.Media.getBitmap(this.getContentResolver(),
                                     selectedImageUri);
-                            machineImgPreview.setImageBitmap(bitmap);
-                            // Save URI content to file for upload
-                            photoFile = saveUriToFile(selectedImageUri);
+                            if (isSelectingMachineImage) {
+                                machineImgPreview.setImageBitmap(bitmap);
+                                photoFile = saveUriToFile(selectedImageUri);
+                            } else {
+                                if (productImgPreviewInDialog != null) {
+                                    productImgPreviewInDialog.setImageBitmap(bitmap);
+                                    productImgPreviewInDialog.setPadding(0, 0, 0, 0);
+                                }
+                                productPhotoFile = saveUriToFile(selectedImageUri);
+                            }
                         } catch (IOException e) {
                             e.printStackTrace();
                         }
@@ -280,6 +477,87 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
             }
         });
         builder.show();
+    }
+
+    private void showAddProductDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_add_product, null);
+        builder.setView(dialogView);
+
+        EditText editProductName = dialogView.findViewById(R.id.edit_product_name);
+        EditText editProductPrice = dialogView.findViewById(R.id.edit_product_price);
+        productImgPreviewInDialog = dialogView.findViewById(R.id.img_product_preview);
+        android.widget.RadioGroup rgUnit = dialogView.findViewById(R.id.rg_unit);
+        View btnSelectImage = dialogView.findViewById(R.id.btn_select_product_image);
+        View btnCancel = dialogView.findViewById(R.id.btn_dialog_cancel);
+        MaterialButton btnAdd = dialogView.findViewById(R.id.btn_dialog_add);
+
+        AlertDialog dialog = builder.create();
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+
+        btnSelectImage.setOnClickListener(v -> {
+            isSelectingMachineImage = false;
+            showImageSourceDialog();
+        });
+
+        btnCancel.setOnClickListener(v -> dialog.dismiss());
+
+        btnAdd.setOnClickListener(v -> {
+            String name = editProductName.getText().toString().trim();
+            String price = editProductPrice.getText().toString().trim();
+            String unit = "KG";
+            if (rgUnit.getCheckedRadioButtonId() == R.id.rb_bag) {
+                unit = "Bag";
+            }
+
+            if (name.isEmpty() || price.isEmpty()) {
+                Toast.makeText(this, "Name and Price are required", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            saveProduct(name, price, unit, dialog);
+        });
+
+        // Reset product image state
+        productPhotoFile = null;
+        isSelectingMachineImage = true; // reset to machine by default when dialog closes or starts
+
+        dialog.show();
+    }
+
+    private void saveProduct(String name, String price, String unit, AlertDialog dialog) {
+        ApiService apiService = ApiClient.getClient().create(ApiService.class);
+
+        RequestBody namePart = RequestBody.create(MediaType.parse("text/plain"), name);
+        RequestBody pricePart = RequestBody.create(MediaType.parse("text/plain"), price);
+        RequestBody unitPart = RequestBody.create(MediaType.parse("text/plain"), unit);
+        RequestBody descPart = RequestBody.create(MediaType.parse("text/plain"), "Added from Admin");
+        RequestBody machineIdPart = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(machine.getId()));
+
+        MultipartBody.Part imagePart = null;
+        if (productPhotoFile != null) {
+            RequestBody requestFile = RequestBody.create(MediaType.parse("image/*"), productPhotoFile);
+            imagePart = MultipartBody.Part.createFormData("image", productPhotoFile.getName(), requestFile);
+        }
+
+        apiService.addProduct(namePart, pricePart, unitPart, descPart, machineIdPart, imagePart)
+                .enqueue(new Callback<ResponseBody>() {
+                    @Override
+                    public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
+                        if (response.isSuccessful()) {
+                            Toast.makeText(EditMachineDetailsActivity.this, "Product added successfully", Toast.LENGTH_SHORT).show();
+                            fetchMachineProducts();
+                            dialog.dismiss();
+                        } else {
+                            Toast.makeText(EditMachineDetailsActivity.this, "Failed to add product", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<ResponseBody> call, Throwable t) {
+                        Toast.makeText(EditMachineDetailsActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
     }
 
     private void checkCameraPermissionAndOpen() {

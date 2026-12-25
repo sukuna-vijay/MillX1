@@ -19,9 +19,24 @@ public class PriceAdapter extends RecyclerView.Adapter<PriceAdapter.PriceViewHol
     private Context context;
     private List<Product> productList;
     private OnItemClickListener listener;
+    private boolean simplePriceMode = false;
 
     public interface OnItemClickListener {
         void onItemClick(Product product);
+    }
+
+    private OnItemLongClickListener longClickListener;
+
+    public interface OnItemLongClickListener {
+        void onItemLongClick(Product product, int position);
+    }
+
+    public void setOnItemLongClickListener(OnItemLongClickListener listener) {
+        this.longClickListener = listener;
+    }
+
+    public void setSimplePriceMode(boolean simplePriceMode) {
+        this.simplePriceMode = simplePriceMode;
     }
 
     public PriceAdapter(Context context, List<Product> productList, OnItemClickListener listener) {
@@ -47,9 +62,17 @@ public class PriceAdapter extends RecyclerView.Adapter<PriceAdapter.PriceViewHol
         Product product = productList.get(position);
 
         holder.tvName.setText(product.getName());
-        holder.tvDesc.setText(product.getDescription());
-        holder.tvPrice.setText("Rs " + String.valueOf(product.getPrice()));
-        holder.tvUnit.setText("per " + product.getUnit());
+        if (simplePriceMode) {
+            holder.tvDesc.setVisibility(View.GONE);
+        } else {
+            holder.tvDesc.setVisibility(View.VISIBLE);
+            holder.tvDesc.setText(product.getDescription());
+        }
+        holder.tvPrice.setText("₹ " + product.getPrice());
+        String unit = (product.getUnit() != null && !product.getUnit().trim().isEmpty())
+                ? product.getUnit().trim()
+                : "kg";
+        holder.tvUnit.setText("per " + unit);
 
         // Image Loading
         String imagePath = product.getImage();
@@ -66,13 +89,26 @@ public class PriceAdapter extends RecyclerView.Adapter<PriceAdapter.PriceViewHol
             holder.ivImage.setImageResource(R.drawable.ic_wheat_rate);
         }
 
-        if (listener != null) {
+        if (listener != null && !simplePriceMode) {
             holder.btnEdit.setVisibility(View.VISIBLE);
             holder.btnEdit.setOnClickListener(v -> listener.onItemClick(product));
         } else {
             holder.btnEdit.setVisibility(View.GONE);
-            holder.btnEdit.setOnClickListener(null);
         }
+
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) {
+                listener.onItemClick(product);
+            }
+        });
+
+        holder.itemView.setOnLongClickListener(v -> {
+            if (longClickListener != null) {
+                longClickListener.onItemLongClick(product, position);
+                return true;
+            }
+            return false;
+        });
     }
 
     @Override

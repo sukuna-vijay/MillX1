@@ -182,7 +182,7 @@
                     </RelativeLayout>
                 </LinearLayout>
 
-                <!-- Net Weight Field -->
+                <!-- Unit Field -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -193,45 +193,42 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Net Weight"
+                        android:text="Unit"
                         android:textColor="#4A5568"
                         android:textSize="14sp"
                         android:textStyle="bold" />
 
-                    <EditText
-                        android:id="@+id/edit_unit"
+                    <RadioGroup
+                        android:id="@+id/rg_unit"
                         android:layout_width="match_parent"
                         android:layout_height="56dp"
                         android:layout_marginTop="8dp"
                         android:background="@drawable/input_field_bg"
-                        android:hint="e.g. 50kg"
-                        android:paddingHorizontal="16dp"
-                        android:textColor="#1A1C1E"
-                        android:textSize="16sp" />
+                        android:orientation="horizontal"
+                        android:checkedButton="@+id/rb_kg"
+                        android:gravity="center">
+                        <RadioButton
+                            android:id="@+id/rb_kg"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="KG"
+                            android:textSize="14sp"
+                            android:textColor="#1A1C1E"
+                            android:buttonTint="#4F7E1C" />
+                        <RadioButton
+                            android:id="@+id/rb_bag"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="16dp"
+                            android:text="Bag"
+                            android:textSize="14sp"
+                            android:textColor="#1A1C1E"
+                            android:buttonTint="#4F7E1C" />
+                    </RadioGroup>
                 </LinearLayout>
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:text="Description"
-                android:textColor="#4A5568"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/edit_description"
-                android:layout_width="match_parent"
-                android:layout_height="120dp"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="24dp"
-                android:background="@drawable/input_field_bg"
-                android:gravity="top"
-                android:hint="Enter product details..."
-                android:padding="16dp"
-                android:textColor="#1A1C1E"
-                android:textSize="15sp" />
+            <!-- Description Removed -->
 
         </LinearLayout>
     </ScrollView>

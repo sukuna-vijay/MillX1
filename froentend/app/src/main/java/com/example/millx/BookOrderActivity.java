@@ -112,7 +112,7 @@ public class BookOrderActivity extends AppCompatActivity {
                 }
                 double totalPrice = price * quantity;
 
-                OrderRequest request = new OrderRequest(productId, quantity, totalPrice);
+                OrderRequest request = new OrderRequest(productId, quantity, totalPrice, "");
                 apiService.createOrder(request).enqueue(new Callback<ResponseBody>() {
                     @Override
                     public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {

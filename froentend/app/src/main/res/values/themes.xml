@@ -1,8 +1,11 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <!-- Base application theme. -->
     <style name="Base.Theme.MillX" parent="Theme.Material3.DayNight.NoActionBar">
-        <!-- Customize your light theme here. -->
-        <item name="android:windowBackground">@color/white</item>
+        <item name="colorPrimary">@color/status_available</item>
+        <item name="colorOnPrimary">@color/white</item>
+        <item name="colorPrimaryContainer">@color/nav_bg_active</item>
+        <item name="colorSecondary">@color/brand_green</item>
+        <item name="android:windowBackground">@color/machine_bg</item>
         <item name="android:statusBarColor">@color/white</item>
         <item name="android:windowLightStatusBar">true</item>
     </style>
@@ -21,5 +24,10 @@
 
     <style name="RoundedImage" parent="">
         <item name="cornerSize">20dp</item>
+    </style>
+
+    <style name="CropperTheme" parent="Theme.Material3.DayNight">
+        <item name="windowActionBar">true</item>
+        <item name="windowNoTitle">false</item>
     </style>
 </resources>

@@ -30,7 +30,8 @@ public class EditOrderProductActivity extends AppCompatActivity {
 
     private EditText etProductName, etPricePerKg, etDescription;
     private android.widget.TextView tvProductUnit;
-    private ImageView imgProduct, btnEditImage;
+    private ImageView imgProduct;
+    private android.view.View btnEditImage;
     private double price = 0.0;
     private int productId = -1;
     private Uri imageUri;
@@ -67,18 +68,19 @@ public class EditOrderProductActivity extends AppCompatActivity {
             findViewById(R.id.btn_back).setOnClickListener(v -> finish());
         }
 
-/*
-        findViewById(R.id.btn_remove).setOnClickListener(v -> {
-            new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Remove Product")
-                    .setMessage("Are you sure you want to permanently delete this product?")
-                    .setPositiveButton("Remove", (dialog, which) -> deleteProduct())
-                    .setNegativeButton("Cancel", null)
-                    .show();
-        });
-*/
+        if (findViewById(R.id.btn_delete) != null) {
+            findViewById(R.id.btn_delete).setOnClickListener(v -> confirmDeleteProduct());
+        }
+
+        if (findViewById(R.id.btn_delete_product) != null) {
+            findViewById(R.id.btn_delete_product).setOnClickListener(v -> confirmDeleteProduct());
+        }
 
         findViewById(R.id.btn_save).setOnClickListener(v -> saveChanges());
+
+        if (findViewById(R.id.btn_cancel) != null) {
+            findViewById(R.id.btn_cancel).setOnClickListener(v -> finish());
+        }
 
         btnEditImage.setOnClickListener(v -> pickImageLauncher.launch("image/*"));
 
@@ -142,15 +144,36 @@ public class EditOrderProductActivity extends AppCompatActivity {
         }
     }
 
+    private void confirmDeleteProduct() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Delete Product")
+                .setMessage("Are you sure you want to delete this product?")
+                .setPositiveButton("Delete", (dialog, which) -> deleteProduct())
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
     private void saveChanges() {
         if (productId == -1) {
             Toast.makeText(this, "Error: Invalid Product ID", Toast.LENGTH_SHORT).show();
             return;
         }
 
-        String newName = etProductName.getText().toString();
-        String newDescription = etDescription.getText().toString();
-        String newUnit = tvProductUnit.getText().toString();
+        String newName = etProductName.getText().toString().trim();
+        String newDescription = etDescription.getText().toString().trim();
+        String newUnit = tvProductUnit.getText().toString().trim();
+
+        if (newName.isEmpty()) {
+            etProductName.setError("Product name is required");
+            etProductName.requestFocus();
+            return;
+        }
+
+        if (price <= 0) {
+            etPricePerKg.setError("Enter a valid price");
+            etPricePerKg.requestFocus();
+            return;
+        }
 
         updateProductInDb(newName, newDescription, price, newUnit);
     }
@@ -248,11 +271,25 @@ public class EditOrderProductActivity extends AppCompatActivity {
             @Override
             public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
                 progressDialog.dismiss();
-                if (response.isSuccessful()) {
-                    Toast.makeText(EditOrderProductActivity.this, "Product removed successfully", Toast.LENGTH_SHORT)
-                            .show();
-                    setResult(RESULT_OK);
-                    finish();
+                if (response.isSuccessful() && response.body() != null) {
+                    try {
+                        String bodyStr = response.body().string();
+                        org.json.JSONObject json = new org.json.JSONObject(bodyStr);
+                        if ("success".equalsIgnoreCase(json.optString("status"))) {
+                            Toast.makeText(EditOrderProductActivity.this, "Product deleted successfully", Toast.LENGTH_SHORT)
+                                    .show();
+                            setResult(RESULT_OK);
+                            finish();
+                            return;
+                        }
+                        Toast.makeText(EditOrderProductActivity.this, json.optString("message", "Failed to delete product"),
+                                Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        Toast.makeText(EditOrderProductActivity.this, "Product deleted successfully", Toast.LENGTH_SHORT)
+                                .show();
+                        setResult(RESULT_OK);
+                        finish();
+                    }
                 } else {
                     Toast.makeText(EditOrderProductActivity.this, "Failed to remove: " + response.code(),
                             Toast.LENGTH_SHORT).show();

@@ -7,6 +7,7 @@
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="32" tools:ignore="ScopedStorage" />
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
     <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
     <queries>
         <intent>
@@ -26,7 +27,6 @@
         android:theme="@style/Theme.MillX"
         android:usesCleartextTraffic="true">
 
-        <activity android:name=".HomeActivity" />
         <activity
             android:name=".SplashActivity"
             android:exported="true"
@@ -103,6 +103,10 @@
 
         <activity
             android:name=".UserFeedbackActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".SendFeedbackActivity"
             android:exported="false" />
 
         <activity
@@ -184,7 +188,52 @@
         <activity
             android:name=".EditOrderProductActivity"
             android:exported="false" />
+
+        <activity
+            android:name=".EditProfileActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".MachineDetailsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProductsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".ProductDetailsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".PaymentActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".UpiPaymentActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".AdminPaymentSettingsActivity"
+            android:exported="false" />
+
+        <activity
+            android:name="com.canhub.cropper.CropImageActivity"
+            android:theme="@style/CropperTheme" />
+
+
             
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
     </application>
+
 
 </manifest>

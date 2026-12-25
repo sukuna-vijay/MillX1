@@ -64,7 +64,7 @@ public class MachineAdapter extends RecyclerView.Adapter<MachineAdapter.MachineV
     @NonNull
     @Override
     public MachineViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(context).inflate(R.layout.item_machine, parent, false);
+        View view = LayoutInflater.from(context).inflate(R.layout.item_machine_grid, parent, false);
         return new MachineViewHolder(view);
     }
 
@@ -79,38 +79,21 @@ public class MachineAdapter extends RecyclerView.Adapter<MachineAdapter.MachineV
         }
         holder.tvMachineName.setText(name);
 
-        // Capacity
-        String min = machine.getMinCapacity() != null ? machine.getMinCapacity() : "0";
-        String max = machine.getMaxCapacity() != null ? machine.getMaxCapacity() : "0";
-        String unit = machine.getUnit() != null ? machine.getUnit() : "kg";
-        holder.tvCapacity.setText(String.format("%s-%s %s per hour", min, max, unit));
-
         // Status Logic
         String status = machine.getMachineStatus();
-        if ("Running".equalsIgnoreCase(status) || "active".equalsIgnoreCase(status)) {
+        if ("Running".equalsIgnoreCase(status) || "active".equalsIgnoreCase(status) || "Available".equalsIgnoreCase(status)) {
             holder.tvStatusBadge.setText("Available");
-            holder.tvStatusBadge.setTextColor(Color.parseColor("#4F7E1C")); // Green
-            holder.tvStatusBadge.setBackgroundColor(Color.parseColor("#E0EAD9")); // Light Green
-            holder.progressCapacity.setProgress(70);
-            holder.progressCapacity
-                    .setProgressTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#4F7E1C")));
+            holder.tvStatusBadge.setTextColor(context.getResources().getColor(R.color.status_available));
+            holder.ivStatusDot.setBackgroundResource(R.drawable.circle_green);
+            // holder.statusContainer.setBackgroundResource(R.color.status_available_bg); // Optional
+        } else if ("Repair".equalsIgnoreCase(status) || "Failure".equalsIgnoreCase(status)) {
+            holder.tvStatusBadge.setText("Repair");
+            holder.tvStatusBadge.setTextColor(context.getResources().getColor(R.color.status_repair));
+            holder.ivStatusDot.setBackgroundResource(R.drawable.circle_red);
         } else {
             holder.tvStatusBadge.setText("Not Available");
-            holder.tvStatusBadge.setTextColor(Color.parseColor("#E53E3E")); // Red
-            holder.tvStatusBadge.setBackgroundColor(Color.parseColor("#FFEBEE")); // Light Red
-            holder.progressCapacity.setProgress(0);
-            holder.progressCapacity
-                    .setProgressTintList(android.content.res.ColorStateList.valueOf(Color.parseColor("#E53E3E")));
-        }
-
-        // Edit Button Visibility
-        if (isAdmin) {
-            holder.btnEditMachine.setVisibility(View.VISIBLE);
-            holder.ivArrow.setVisibility(View.GONE);
-            holder.btnEditMachine.setOnClickListener(v -> listener.onItemClick(machine));
-        } else {
-            holder.btnEditMachine.setVisibility(View.GONE);
-            holder.ivArrow.setVisibility(View.VISIBLE);
+            holder.tvStatusBadge.setTextColor(context.getResources().getColor(R.color.status_unavailable));
+            holder.ivStatusDot.setBackgroundResource(R.drawable.circle_red); // Or grey if exists
         }
 
         // Load Image
@@ -125,8 +108,13 @@ public class MachineAdapter extends RecyclerView.Adapter<MachineAdapter.MachineV
                     .error(R.drawable.ic_speed)
                     .into(holder.ivMachineImage);
         } else {
-            // holder.ivMachineImage.setImageResource(R.drawable.ic_speed); // Default
+            holder.ivMachineImage.setImageResource(R.drawable.ic_speed); // Default
         }
+
+        // Click Listener
+        holder.itemView.setOnClickListener(v -> {
+            if (listener != null) listener.onItemClick(machine);
+        });
     }
 
     @Override
@@ -135,20 +123,15 @@ public class MachineAdapter extends RecyclerView.Adapter<MachineAdapter.MachineV
     }
 
     public static class MachineViewHolder extends RecyclerView.ViewHolder {
-        TextView tvMachineName, tvStatusBadge, tvCapacity;
-        View btnEditMachine;
-        ImageView ivArrow;
-        android.widget.ProgressBar progressCapacity;
+        TextView tvMachineName, tvStatusBadge;
+        View ivStatusDot;
         ImageView ivMachineImage;
 
         public MachineViewHolder(@NonNull View itemView) {
             super(itemView);
             tvMachineName = itemView.findViewById(R.id.tv_machine_name);
-            tvStatusBadge = itemView.findViewById(R.id.tv_status_badge);
-            tvCapacity = itemView.findViewById(R.id.tv_capacity);
-            btnEditMachine = itemView.findViewById(R.id.btn_edit_machine);
-            ivArrow = itemView.findViewById(R.id.iv_arrow);
-            progressCapacity = itemView.findViewById(R.id.progress_capacity);
+            tvStatusBadge = itemView.findViewById(R.id.tv_status_text);
+            ivStatusDot = itemView.findViewById(R.id.view_status_dot);
             ivMachineImage = itemView.findViewById(R.id.iv_machine_image);
         }
     }

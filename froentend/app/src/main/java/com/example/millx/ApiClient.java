@@ -4,12 +4,9 @@ import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
 public class ApiClient {
-    // For Android Emulator use "http://10.0.2.2/millx_api/hellojkjjljjj"
-    // For Real Device (Same Wi-Fi) use "http://192.168.x.x/millx_api/" (Your PC's
-    // IP)
-    // "https://l2fss106-80.inc1.devtunnels.ms/millx_api/dvxdvxdvxdvz"hjh;
-    //34567
-    public static final String BASE_URL = "http://10.0.2.2/millx_api/";
+    // For Android Emulator use "http://10.0.2.2/millx_api/"
+    // For Real Device (Same Wi-Fi) use "http://192.168.x.x/millx_api/" (Your PC's IP)
+    public static final String BASE_URL = "http://10.206.60.80/millx_api/";
     private static Retrofit retrofit = null;
 
     public static  Retrofit getClient() {

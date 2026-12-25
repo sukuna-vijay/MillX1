@@ -4,6 +4,8 @@ ini_set('display_errors', 1);
 
 include "../config/db.php";
 include __DIR__ . "/../auth/check_admin.php";
+include "../config/activity_helper.php";
+include "../config/fcm_helper.php";
 
 header("Content-Type: application/json");
 
@@ -57,6 +59,10 @@ $update = mysqli_query(
 );
 
 if ($update) {
+    $mNameRow = mysqli_fetch_assoc(mysqli_query($conn, "SELECT machine_name FROM machines WHERE id='$id'"));
+    $mName = $mNameRow['machine_name'] ?? "Machine #$id";
+    logActivity($conn, 'machine_updated', 'Machine Details Updated', "$mName status set to $machine_status", null, intval($id));
+    notifyAllCustomers($conn, 'Machine Status Updated', "The machine status ($mName: $machine_status) has been updated. Open MillX to view the latest information.", 'system', intval($id), 'user_home');
     echo json_encode([
         "status" => "success",
         "message" => "Machine status updated successfully"

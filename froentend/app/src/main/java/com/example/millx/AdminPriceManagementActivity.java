@@ -43,6 +43,8 @@ public class AdminPriceManagementActivity extends AppCompatActivity implements P
         recyclerView = findViewById(R.id.recycler_view_prices);
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new PriceAdapter(this, productList, this);
+        adapter.setSimplePriceMode(true);
+        adapter.setOnItemLongClickListener((product, position) -> showProductOptionsDialog(product, position));
         recyclerView.setAdapter(adapter);
 
         swipeRefresh = findViewById(R.id.swipe_refresh);
@@ -66,7 +68,7 @@ public class AdminPriceManagementActivity extends AppCompatActivity implements P
     }
 
     private void fetchPrices() {
-        apiService.getAdminPrices().enqueue(new Callback<List<Product>>() {
+        apiService.getAdminPrices(null).enqueue(new Callback<List<Product>>() {
             @Override
             public void onResponse(Call<List<Product>> call, Response<List<Product>> response) {
                 if (swipeRefresh != null) swipeRefresh.setRefreshing(false);
@@ -74,16 +76,15 @@ public class AdminPriceManagementActivity extends AppCompatActivity implements P
                     productList = response.body();
                     adapter.updateList(productList);
                 } else {
-                    Toast.makeText(AdminPriceManagementActivity.this, "Failed to load prices", Toast.LENGTH_SHORT)
-                            .show();
+                    Toast.makeText(AdminPriceManagementActivity.this, "Server Error: " + response.code() + " - " + response.message(), Toast.LENGTH_LONG).show();
                 }
             }
 
             @Override
             public void onFailure(Call<List<Product>> call, Throwable t) {
                 if (swipeRefresh != null) swipeRefresh.setRefreshing(false);
-                Toast.makeText(AdminPriceManagementActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT)
-                        .show();
+                android.util.Log.e("AdminPrice", "Load failed: " + t.getMessage());
+                Toast.makeText(AdminPriceManagementActivity.this, "Load failed: " + t.getMessage(), Toast.LENGTH_LONG).show();
             }
         });
     }
@@ -93,5 +94,50 @@ public class AdminPriceManagementActivity extends AppCompatActivity implements P
         Intent intent = new Intent(this, EditProductActivity.class);
         intent.putExtra("product", product);
         startActivity(intent);
+    }
+
+    private void showProductOptionsDialog(Product product, int position) {
+        String[] options = {"Edit", "Delete"};
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Product Options")
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        Intent intent = new Intent(this, EditProductActivity.class);
+                        intent.putExtra("product", product);
+                        startActivity(intent);
+                    } else if (which == 1) {
+                        confirmDeleteProduct(product, position);
+                    }
+                })
+                .show();
+    }
+
+    private void confirmDeleteProduct(Product product, int position) {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Delete Product")
+                .setMessage("Are you sure you want to delete " + product.getName() + "?")
+                .setPositiveButton("Delete", (dialog, which) -> deleteProduct(product, position))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void deleteProduct(Product product, int position) {
+        apiService.deleteProduct(new ProductRequest(product.getId())).enqueue(new Callback<okhttp3.ResponseBody>() {
+            @Override
+            public void onResponse(Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                if (response.isSuccessful()) {
+                    Toast.makeText(AdminPriceManagementActivity.this, "Product deleted", Toast.LENGTH_SHORT).show();
+                    productList.remove(position);
+                    adapter.notifyItemRemoved(position);
+                } else {
+                    Toast.makeText(AdminPriceManagementActivity.this, "Failed to delete product", Toast.LENGTH_SHORT).show();
+                }
+            }
+
+            @Override
+            public void onFailure(Call<okhttp3.ResponseBody> call, Throwable t) {
+                Toast.makeText(AdminPriceManagementActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+            }
+        });
     }
 }

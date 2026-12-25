@@ -22,6 +22,7 @@ public class StockAvailableActivity extends AppCompatActivity {
     private StockAdapter adapter;
     private List<Stock> stockList;
     private ApiService apiService;
+    private androidx.swiperefreshlayout.widget.SwipeRefreshLayout swipeRefreshLayout;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -37,6 +38,11 @@ public class StockAvailableActivity extends AppCompatActivity {
         adapter = new StockAdapter(this, stockList, null);
         recyclerView.setAdapter(adapter);
 
+        swipeRefreshLayout = findViewById(R.id.swipe_refresh);
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setOnRefreshListener(this::fetchStocks);
+        }
+
         ImageView btnBack = findViewById(R.id.btn_back);
         if (btnBack != null) {
             btnBack.setOnClickListener(new View.OnClickListener() {
@@ -50,10 +56,22 @@ public class StockAvailableActivity extends AppCompatActivity {
         fetchStocks();
     }
 
+    @Override
+    protected void onResume() {
+        super.onResume();
+        fetchStocks();
+    }
+
     private void fetchStocks() {
+        if (swipeRefreshLayout != null) {
+            swipeRefreshLayout.setRefreshing(true);
+        }
         apiService.getUserStocks().enqueue(new Callback<List<Stock>>() {
             @Override
             public void onResponse(Call<List<Stock>> call, Response<List<Stock>> response) {
+                if (swipeRefreshLayout != null) {
+                    swipeRefreshLayout.setRefreshing(false);
+                }
                 if (response.isSuccessful() && response.body() != null) {
                     stockList = response.body();
                     adapter.updateList(stockList);
@@ -64,6 +82,9 @@ public class StockAvailableActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<List<Stock>> call, Throwable t) {
+                if (swipeRefreshLayout != null) {
+                    swipeRefreshLayout.setRefreshing(false);
+                }
                 Toast.makeText(StockAvailableActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });

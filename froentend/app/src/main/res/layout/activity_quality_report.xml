@@ -85,8 +85,8 @@
 
         <View
             android:id="@+id/scan_frame"
-            android:layout_width="280dp"
-            android:layout_height="280dp"
+            android:layout_width="@dimen/scan_frame_size"
+            android:layout_height="@dimen/scan_frame_size"
             android:layout_gravity="center"
             android:background="@drawable/bg_scan_frame" />
 

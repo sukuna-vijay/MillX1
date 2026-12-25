@@ -43,6 +43,8 @@ public class QualityReportActivity extends AppCompatActivity {
     private PreviewView viewFinder;
     private ImageView ivCapturedPreview;
     private ImageCapture imageCapture;
+    private androidx.camera.core.Camera camera;
+    private boolean isFlashOn = false;
     private ExecutorService cameraExecutor;
     private ActivityResultLauncher<Intent> galleryLauncher;
     private String productName;
@@ -131,7 +133,15 @@ public class QualityReportActivity extends AppCompatActivity {
         }
         
         if (btnFlash != null) {
-            btnFlash.setOnClickListener(v -> Toast.makeText(this, "Flash feature not implemented", Toast.LENGTH_SHORT).show());
+            btnFlash.setOnClickListener(v -> {
+                if (camera != null && camera.getCameraInfo().hasFlashUnit()) {
+                    isFlashOn = !isFlashOn;
+                    camera.getCameraControl().enableTorch(isFlashOn);
+                    Toast.makeText(this, isFlashOn ? "Flash ON" : "Flash OFF", Toast.LENGTH_SHORT).show();
+                } else {
+                    Toast.makeText(this, "Flash not available on this device", Toast.LENGTH_SHORT).show();
+                }
+            });
         }
     }
 
@@ -196,7 +206,7 @@ public class QualityReportActivity extends AppCompatActivity {
                 CameraSelector cameraSelector = CameraSelector.DEFAULT_BACK_CAMERA;
 
                 cameraProvider.unbindAll();
-                cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
+                camera = cameraProvider.bindToLifecycle(this, cameraSelector, preview, imageCapture);
 
             } catch (ExecutionException | InterruptedException e) {
                 e.printStackTrace();

@@ -11,4 +11,18 @@
     <color name="purple_light">#F3E5F5</color>
     <color name="text_grey">#757575</color>
     <color name="divider">#EEEEEE</color>
+
+    <!-- New Design System Colors -->
+    <color name="machine_bg">#F8F9FA</color>
+    <color name="status_available">#4F7E1C</color>
+    <color name="status_available_bg">#EDF5E9</color>
+    <color name="status_unavailable">#718096</color>
+    <color name="status_unavailable_bg">#F7FAFC</color>
+    <color name="status_repair">#E53E3E</color>
+    <color name="status_repair_bg">#FFF5F5</color>
+    <color name="text_main">#1A202C</color>
+    <color name="text_sub">#718096</color>
+    <color name="nav_active">#4F7E1C</color>
+    <color name="nav_inactive">#A0AEC0</color>
+    <color name="nav_bg_active">#EBFADC</color>
 </resources>

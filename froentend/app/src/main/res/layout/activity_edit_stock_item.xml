@@ -8,6 +8,18 @@
     android:fitsSystemWindows="true"
     tools:context=".EditStockItemActivity">
 
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:fillViewport="true"
+        app:layout_constraintBottom_toTopOf="@id/bottom_btn_container"
+        app:layout_constraintTop_toTopOf="parent">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingBottom="16dp">
+
     <!-- Green Header Area -->
     <View
         android:id="@+id/header_bg"
@@ -237,6 +249,9 @@
 
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
+
+        </androidx.constraintlayout.widget.ConstraintLayout>
+    </ScrollView>
 
     <com.google.android.material.card.MaterialCardView
         android:id="@+id/bottom_btn_container"

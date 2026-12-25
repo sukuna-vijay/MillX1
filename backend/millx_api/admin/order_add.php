@@ -17,7 +17,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
  * ✅ Read Authorization token
  */
 $headers = getallheaders();
-$token = trim($headers['Authorization'] ?? '');
+$authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+$token = (strpos($authHeader, 'Bearer ') === 0) ? substr($authHeader, 7) : trim($authHeader);
+$token = mysqli_real_escape_string($conn, $token);
 
 /**
  * ✅ Token validation

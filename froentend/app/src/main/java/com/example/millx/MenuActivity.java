@@ -20,6 +20,8 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import retrofit2.Response;
+import com.example.millx.ApiClient;
 
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.card.MaterialCardView;
@@ -104,17 +106,13 @@ public class MenuActivity extends AppCompatActivity {
         }
 
         if (menuLogout != null) {
-            menuLogout.setOnClickListener(v -> {
-                SharedPreferences sharedPreferences = getSharedPreferences("MillXPrefs", MODE_PRIVATE);
-                SharedPreferences.Editor editor = sharedPreferences.edit();
-                editor.clear();
-                editor.apply();
-
+            menuLogout.setOnClickListener(v -> LogoutConfirmDialog.show(MenuActivity.this, () -> {
+                new SessionManager(MenuActivity.this).logoutUser();
                 Intent intent = new Intent(MenuActivity.this, RoleSelectionActivity.class);
                 intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                 startActivity(intent);
                 finish();
-            });
+            }));
         }
     }
 
@@ -207,6 +205,7 @@ public class MenuActivity extends AppCompatActivity {
         ImageView btnClose = dialog.findViewById(R.id.btn_close);
         MaterialButton btnLater = dialog.findViewById(R.id.btn_later);
         MaterialButton btnSubmit = dialog.findViewById(R.id.btn_submit);
+        android.widget.EditText etFeedback = dialog.findViewById(R.id.et_feedback);
 
         if (btnClose != null)
             btnClose.setOnClickListener(v -> dialog.dismiss());
@@ -214,8 +213,29 @@ public class MenuActivity extends AppCompatActivity {
             btnLater.setOnClickListener(v -> dialog.dismiss());
         if (btnSubmit != null) {
             btnSubmit.setOnClickListener(v -> {
-                Toast.makeText(this, "Feedback submitted. Thank you!", Toast.LENGTH_SHORT).show();
-                dialog.dismiss();
+                String msg = etFeedback != null ? etFeedback.getText().toString().trim() : "";
+                if (msg.isEmpty()) {
+                    Toast.makeText(this, "Please enter your feedback", Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                int uid = new SessionManager(this).getUserId();
+                ApiService apiService = ApiClient.getClient().create(ApiService.class);
+                apiService.submitFeedback(uid, msg).enqueue(new retrofit2.Callback<okhttp3.ResponseBody>() {
+                    @Override
+                    public void onResponse(retrofit2.Call<okhttp3.ResponseBody> call, Response<okhttp3.ResponseBody> response) {
+                        if (response.isSuccessful()) {
+                            Toast.makeText(MenuActivity.this, "Feedback submitted. Thank you!", Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                        } else {
+                            Toast.makeText(MenuActivity.this, "Failed to submit feedback", Toast.LENGTH_SHORT).show();
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(retrofit2.Call<okhttp3.ResponseBody> call, Throwable t) {
+                        Toast.makeText(MenuActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
             });
         }
         dialog.show();

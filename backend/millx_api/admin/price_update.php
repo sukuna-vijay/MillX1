@@ -1,5 +1,7 @@
 <?php
 include "../config/db.php";
+include "../config/activity_helper.php";
+include "../config/fcm_helper.php";
 
 $id = $_POST['id'] ?? '';
 $name = $_POST['name'] ?? '';
@@ -51,6 +53,8 @@ if ($imagePath) {
 }
 
 if($stmt->execute()){
+     logActivity($conn, 'product_updated', 'Product Updated', "$name (₹$price/$unit)", null, intval($id));
+     notifyAllCustomers($conn, 'Product Updated', "$name details and pricing have been updated on MillX.", 'system', intval($id), 'products');
      echo json_encode(["status"=>"success", "message"=>"Product updated"]);
 } else {
      echo json_encode(["status"=>"error", "message"=>$stmt->error]);

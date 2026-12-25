@@ -11,7 +11,7 @@ public class Product implements Serializable {
     private String name;
 
     @SerializedName("price")
-    private double price;
+    private Double price;
 
     @SerializedName("description")
     private String description;
@@ -39,11 +39,11 @@ public class Product implements Serializable {
         this.name = name;
     }
 
-    public double getPrice() {
-        return price;
+    public Double getPrice() {
+        return price != null ? price : 0.0;
     }
 
-    public void setPrice(double price) {
+    public void setPrice(Double price) {
         this.price = price;
     }
 
