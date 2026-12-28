@@ -11,14 +11,14 @@ jobs:
     runs-on: ubuntu-latest
 
     services:
-      mariadb:
-        image: mariadb:10.6
+      mysql:
+        image: mysql:8.0
         env:
-          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
-          MARIADB_DATABASE: millx_db
+          MYSQL_ALLOW_EMPTY_PASSWORD: 'yes'
+          MYSQL_DATABASE: millx_db
         ports:
           - 3306:3306
-        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+        options: --health-cmd="mysqladmin ping" --health-interval=10s --health-timeout=5s --health-retries=5
 
     steps:
       - name: Checkout repository
@@ -38,8 +38,14 @@ jobs:
       - name: Import MillX MySQL Schema & Start PHP API
         run: |
           sudo apt-get update -y
-          sudo apt-get install -y mariadb-client
+          sudo apt-get install -y mysql-client
           mysql -h 127.0.0.1 -u root millx_db < backend/millx_api/millx_db.sql
+          mysql -h 127.0.0.1 -u root millx_db -e "
+            CREATE TABLE IF NOT EXISTS prices (product_id INT AUTO_INCREMENT PRIMARY KEY, product_name VARCHAR(100), price DECIMAL(10,2) DEFAULT 0, description TEXT, unit VARCHAR(20) DEFAULT 'kg', machine_id INT DEFAULT 0, image VARCHAR(255) DEFAULT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS stock (product_id INT AUTO_INCREMENT PRIMARY KEY, product_name VARCHAR(100), product_quantity INT DEFAULT 0, unit VARCHAR(20) DEFAULT 'kg', image VARCHAR(255) DEFAULT NULL, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP);
+            CREATE TABLE IF NOT EXISTS payment_settings (id INT PRIMARY KEY, business_name VARCHAR(100), upi_id VARCHAR(100), qr_image VARCHAR(255), upi_enabled TINYINT(1) DEFAULT 0, cash_enabled TINYINT(1) DEFAULT 1, updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP);
+            INSERT IGNORE INTO payment_settings (id, business_name, upi_id, qr_image, upi_enabled, cash_enabled) VALUES (1, 'M.R.R Rice Mill', '', '', 0, 1);
+          "
           sed -i 's/\$host = "localhost"/\$host = "127.0.0.1"/' backend/millx_api/config/db.php
           sudo php -S 127.0.0.1:80 -t backend > /tmp/php-api.log 2>&1 &
           for i in $(seq 1 15); do
