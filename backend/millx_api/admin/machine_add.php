@@ -56,6 +56,24 @@ if (isset($_FILES['image']) && $_FILES['image']['error'] === UPLOAD_ERR_OK) {
 }
 
 try {
+    $dupStmt = $conn->prepare(
+        "SELECT id, image FROM machines WHERE machine_name = ? AND min_capacity = ? AND max_capacity = ? AND unit = ? AND description = ? AND created_at >= (NOW() - INTERVAL 5 SECOND) ORDER BY id DESC LIMIT 1"
+    );
+    $dupStmt->bind_param("siiss", $machine_name, $min_capacity, $max_capacity, $unit, $description);
+    $dupStmt->execute();
+    $dupRes = $dupStmt->get_result();
+    if ($dupRow = $dupRes->fetch_assoc()) {
+        $dupStmt->close();
+        echo json_encode([
+            "status" => "success",
+            "message" => "Machine added successfully",
+            "id" => intval($dupRow['id']),
+            "image" => $dupRow['image']
+        ]);
+        exit;
+    }
+    $dupStmt->close();
+
     $stmt = $conn->prepare(
         "INSERT INTO machines (machine_name, machine_status, min_capacity, max_capacity, unit, description, image) VALUES (?, ?, ?, ?, ?, ?, ?)"
     );

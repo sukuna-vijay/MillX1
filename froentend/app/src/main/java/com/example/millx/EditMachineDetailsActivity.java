@@ -642,16 +642,34 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
                 .show();
     }
 
+    private boolean isDeleting = false;
+
     private void deleteMachine() {
+        if (isDeleting) {
+            return;
+        }
         int id = machine != null ? machine.getId() : -1;
         if (id == -1)
             return;
+
+        isDeleting = true;
 
         ApiService apiService = ApiClient.getClient().create(ApiService.class);
         apiService.deleteMachine(new MachineRequest(id)).enqueue(new Callback<ResponseBody>() {
             @Override
             public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                if (response.isSuccessful()) {
+                isDeleting = false;
+                if (response.isSuccessful() && response.body() != null) {
+                    try {
+                        String resp = response.body().string();
+                        org.json.JSONObject json = new org.json.JSONObject(resp);
+                        if ("error".equalsIgnoreCase(json.optString("status"))) {
+                            Toast.makeText(EditMachineDetailsActivity.this,
+                                    json.optString("message", "Delete failed"), Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                    } catch (Exception ignored) {
+                    }
                     Toast.makeText(EditMachineDetailsActivity.this, "Machine deleted", Toast.LENGTH_SHORT).show();
                     finish();
                 } else {
@@ -662,6 +680,7 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
 
             @Override
             public void onFailure(Call<ResponseBody> call, Throwable t) {
+                isDeleting = false;
                 Toast.makeText(EditMachineDetailsActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
             }
         });

@@ -78,7 +78,12 @@ public class AddNewMachineActivity extends AppCompatActivity {
         }
     }
 
+    private boolean isSubmitting = false;
+
     private void addMachine() {
+        if (isSubmitting) {
+            return;
+        }
         String name = editName.getText().toString().trim();
         String capacityStr = editCapacity.getText().toString().trim();
         String description = editId.getText().toString().trim();
@@ -87,6 +92,8 @@ public class AddNewMachineActivity extends AppCompatActivity {
             Toast.makeText(this, "Machine Name is required", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        isSubmitting = true;
 
         String min = "0";
         String max = "0";
@@ -123,13 +130,21 @@ public class AddNewMachineActivity extends AppCompatActivity {
                     @Override
                     public void onResponse(retrofit2.Call<okhttp3.ResponseBody> call,
                             retrofit2.Response<okhttp3.ResponseBody> response) {
-                        if (response.isSuccessful()) {
+                        isSubmitting = false;
+                        if (response.isSuccessful() && response.body() != null) {
                             try {
-                                String resp = response.body().string(); // Read simple success message
-                                Toast.makeText(AddNewMachineActivity.this, "Machine added: " + resp, Toast.LENGTH_LONG)
+                                String resp = response.body().string();
+                                org.json.JSONObject json = new org.json.JSONObject(resp);
+                                if ("error".equalsIgnoreCase(json.optString("status"))) {
+                                    Toast.makeText(AddNewMachineActivity.this,
+                                            json.optString("message", "Failed to add machine"), Toast.LENGTH_LONG).show();
+                                    return;
+                                }
+                                Toast.makeText(AddNewMachineActivity.this,
+                                        json.optString("message", "Machine added successfully"), Toast.LENGTH_LONG)
                                         .show();
-                            } catch (IOException e) {
-                                e.printStackTrace();
+                            } catch (Exception e) {
+                                Toast.makeText(AddNewMachineActivity.this, "Machine added", Toast.LENGTH_SHORT).show();
                             }
                             finish();
                         } else {
@@ -140,6 +155,7 @@ public class AddNewMachineActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(retrofit2.Call<okhttp3.ResponseBody> call, Throwable t) {
+                        isSubmitting = false;
                         Toast.makeText(AddNewMachineActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT)
                                 .show();
                     }
