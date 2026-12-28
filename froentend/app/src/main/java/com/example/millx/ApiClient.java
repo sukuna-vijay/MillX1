@@ -6,7 +6,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 public class ApiClient {
     // For Android Emulator use "http://10.0.2.2/millx_api/"
     // For Real Device (Same Wi-Fi) use "http://192.168.x.x/millx_api/" (Your PC's IP)
-    public static final String BASE_URL = "http://10.206.60.80/millx_api/";
+    public static final String BASE_URL = "https://smartmillx.duckdns.org/millx_api/";
     private static Retrofit retrofit = null;
 
     public static Retrofit getClient() {
