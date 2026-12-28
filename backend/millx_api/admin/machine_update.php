@@ -19,8 +19,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 $id             = isset($_POST['id']) ? intval($_POST['id']) : 0;
 $machine_name   = isset($_POST['name']) ? mysqli_real_escape_string($conn, $_POST['name']) : '';
 $machine_status = isset($_POST['status']) ? mysqli_real_escape_string($conn, $_POST['status']) : '';
-$min            = isset($_POST['min']) ? mysqli_real_escape_string($conn, $_POST['min']) : '';
-$max            = isset($_POST['max']) ? mysqli_real_escape_string($conn, $_POST['max']) : '';
+$min            = (isset($_POST['min']) && is_numeric(trim($_POST['min']))) ? intval($_POST['min']) : 0;
+$max            = (isset($_POST['max']) && is_numeric(trim($_POST['max']))) ? intval($_POST['max']) : 0;
 $unit           = isset($_POST['unit']) ? mysqli_real_escape_string($conn, $_POST['unit']) : '';
 $description    = isset($_POST['description']) ? mysqli_real_escape_string($conn, $_POST['description']) : '';
 
