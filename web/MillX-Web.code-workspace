@@ -1,0 +1,14 @@
+{
+	"folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "../MillX/backend"
+		},
+		{
+			"path": "../MillX/froentend"
+		}
+	],
+	"settings": {}
+}
