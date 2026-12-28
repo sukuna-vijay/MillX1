@@ -36,6 +36,6 @@ public class SplashActivity extends AppCompatActivity {
             }
             startActivity(intent);
             finish();
-        }, 2000); // 2 seconds delay
+        }, 3000); // 3 seconds delay
     }
 }
