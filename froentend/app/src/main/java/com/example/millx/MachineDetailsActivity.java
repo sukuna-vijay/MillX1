@@ -87,13 +87,18 @@ public class MachineDetailsActivity extends AppCompatActivity {
 
         // Load Image
         String imagePath = machine.getImage();
-        if (imagePath != null && !imagePath.isEmpty()) {
-            String cleanPath = imagePath.replace("../", "");
-            String fullUrl = ApiClient.BASE_URL + cleanPath;
+        if (imagePath != null && !imagePath.trim().isEmpty()) {
+            String cleanPath = imagePath.replace("../", "").trim().replaceAll("^/+", "");
+            String fullUrl = (cleanPath.startsWith("http://") || cleanPath.startsWith("https://"))
+                    ? cleanPath
+                    : ApiClient.BASE_URL + cleanPath;
             Glide.with(this)
                     .load(fullUrl)
                     .placeholder(R.drawable.ic_speed)
+                    .error(R.drawable.ic_speed)
                     .into(ivMachineImage);
+        } else {
+            ivMachineImage.setImageResource(R.drawable.ic_speed);
         }
 
         // RecyclerView
