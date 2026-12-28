@@ -232,6 +232,7 @@ public class AddNewMachineActivity extends AppCompatActivity {
     }
 
     private void showImage(Bitmap bitmap) {
+        this.selectedBitmap = bitmap;
         imgPreview.setImageBitmap(bitmap);
         imgPreview.setVisibility(View.VISIBLE);
         uploadPlaceholder.setVisibility(View.GONE);

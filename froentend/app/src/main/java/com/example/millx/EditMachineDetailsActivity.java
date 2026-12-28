@@ -309,10 +309,14 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
             editName.setText(machine.getMachineName());
 
         currentStatus = machine.getMachineStatus();
-        if (machine.getImage() != null && !machine.getImage().isEmpty()) {
+        if (machine.getImage() != null && !machine.getImage().trim().isEmpty()) {
+            String cleanPath = machine.getImage().replace("../", "").trim().replaceAll("^/+", "");
+            String fullUrl = (cleanPath.startsWith("http://") || cleanPath.startsWith("https://"))
+                    ? cleanPath
+                    : ApiClient.BASE_URL + cleanPath;
             Glide.with(this)
-                    .load(ApiClient.BASE_URL + machine.getImage())
-                    .placeholder(R.drawable.ic_idly_machine) // Ensure this exists or use a default
+                    .load(fullUrl)
+                    .placeholder(R.drawable.ic_idly_machine)
                     .error(R.drawable.ic_idly_machine)
                     .into(machineImgPreview);
         }

@@ -98,9 +98,11 @@ public class MachineAdapter extends RecyclerView.Adapter<MachineAdapter.MachineV
 
         // Load Image
         String imagePath = machine.getImage();
-        if (imagePath != null && !imagePath.isEmpty()) {
-            String cleanPath = imagePath.replace("../", "");
-            String fullUrl = ApiClient.BASE_URL + cleanPath;
+        if (imagePath != null && !imagePath.trim().isEmpty()) {
+            String cleanPath = imagePath.replace("../", "").trim().replaceAll("^/+", "");
+            String fullUrl = (cleanPath.startsWith("http://") || cleanPath.startsWith("https://"))
+                    ? cleanPath
+                    : ApiClient.BASE_URL + cleanPath;
 
             com.bumptech.glide.Glide.with(context)
                     .load(fullUrl)
