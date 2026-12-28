@@ -51,6 +51,7 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     implementation("com.vanniktech:android-image-cropper:4.5.0")
+    implementation("com.airbnb.android:lottie:6.6.2")
 
 
 

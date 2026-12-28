@@ -1,10 +1,24 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import lottie from 'lottie-web';
 import { useAuth } from '../../context/AuthContext';
 
 export default function SplashPage() {
   const { isAuthenticated, role } = useAuth();
   const navigate = useNavigate();
+  const containerRef = useRef(null);
+
+  useEffect(() => {
+    if (!containerRef.current) return;
+    const anim = lottie.loadAnimation({
+      container: containerRef.current,
+      renderer: 'svg',
+      loop: true,
+      autoplay: true,
+      path: '/assets/splash_lottie.json',
+    });
+    return () => anim.destroy();
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -13,7 +27,7 @@ export default function SplashPage() {
       } else {
         navigate('/role-selection', { replace: true });
       }
-    }, 900);
+    }, 2000);
     return () => clearTimeout(timer);
   }, [isAuthenticated, role, navigate]);
 
@@ -26,28 +40,13 @@ export default function SplashPage() {
         flexDirection: 'column',
         alignItems: 'center',
         justifyContent: 'center',
-        gap: 24,
       }}
     >
       <div
-        style={{
-          width: 150,
-          height: 150,
-          borderRadius: 36,
-          background: '#EDF5E9',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 24,
-          boxShadow: '0 10px 30px rgba(79, 126, 28, 0.14)',
-        }}
-      >
-        <img src="/assets/ic_logo.png" alt="MillX" style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
-      </div>
-      <div style={{ textAlign: 'center' }}>
-        <h1 style={{ margin: 0, fontSize: 32, fontWeight: 800, color: '#2D3E33' }}>MillX</h1>
-        <p style={{ margin: '6px 0 0', color: '#667D6F', fontSize: 14 }}>Digital Control for Smart Milling</p>
-      </div>
+        ref={containerRef}
+        aria-label="MillX Splash Animation"
+        style={{ width: 280, height: 280, maxWidth: '80vw', maxHeight: '80vw' }}
+      />
     </div>
   );
 }

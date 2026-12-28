@@ -9,7 +9,7 @@ const VIEWPORTS = [
 ];
 
 const PUBLIC_ROUTES = [
-  { path: '/', expectText: 'MillX' },
+  { path: '/', expectSelector: '[aria-label="MillX Splash Animation"] svg' },
   { path: '/role-selection', expectText: 'Select Your Role' },
   { path: '/login/user', expectText: 'User login to continue' },
   { path: '/login/admin', expectText: 'Administrator login to continue' },
@@ -48,12 +48,16 @@ export async function runWebsiteSuite() {
   // 1. Public Routes x 3 Viewports (24 cases)
   for (const vp of VIEWPORTS) {
     for (const r of PUBLIC_ROUTES) {
-      add('Responsive Layout', `[${vp.name}] Render ${r.path} without overflow`, `Contains "${r.expectText}" & no overflow`, async (driver) => {
+      add('Responsive Layout', `[${vp.name}] Render ${r.path} without overflow`, `Renders ${r.expectText || r.expectSelector} & no overflow`, async (driver) => {
         await driver.manage().window().setRect({ width: vp.width, height: vp.height });
         await driver.get(`${ENV.webUrl}${r.path}`);
         await driver.wait(until.elementLocated(By.css('#root')), 8000);
-        const text = await driver.findElement(By.tagName('body')).getText();
-        if (!text.includes(r.expectText)) throw new Error(`Missing "${r.expectText}" on ${r.path}`);
+        if (r.expectSelector) {
+          await driver.wait(until.elementLocated(By.css(r.expectSelector)), 8000);
+        } else {
+          const text = await driver.findElement(By.tagName('body')).getText();
+          if (!text.includes(r.expectText)) throw new Error(`Missing "${r.expectText}" on ${r.path}`);
+        }
         const sw = await driver.executeScript('return document.documentElement.scrollWidth');
         const cw = await driver.executeScript('return document.documentElement.clientWidth');
         if (sw > cw + 4) throw new Error(`Overflow ${sw} > ${cw}`);
