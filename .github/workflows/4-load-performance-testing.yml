@@ -1,0 +1,78 @@
+name: "4. Load and Performance Testing"
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  load-performance-testing:
+    name: Load & Performance Suite (300 Checks)
+    runs-on: ubuntu-latest
+
+    services:
+      mariadb:
+        image: mariadb:10.6
+        env:
+          MARIADB_ALLOW_EMPTY_ROOT_PASSWORD: 'yes'
+          MARIADB_DATABASE: millx_db
+        ports:
+          - 3306:3306
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=10s --health-timeout=5s --health-retries=5
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Setup PHP 8.2
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.2'
+          extensions: mysqli, fileinfo, json
+
+      - name: Import MillX MySQL Schema & Start PHP API
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y mariadb-client
+          mysql -h 127.0.0.1 -u root millx_db < backend/millx_api/millx_db.sql
+          sed -i 's/\$host = "localhost"/\$host = "127.0.0.1"/' backend/millx_api/config/db.php
+          sudo php -S 127.0.0.1:80 -t backend > /tmp/php-api.log 2>&1 &
+          for i in $(seq 1 15); do
+            if curl -fsS http://127.0.0.1/millx_api/test_host.php > /dev/null; then break; fi
+            sleep 1
+          done
+
+      - name: Start Vite Dev Server Bound to 127.0.0.1:5173
+        working-directory: web
+        run: |
+          npm ci
+          npx vite --host 127.0.0.1 --port 5173 > /tmp/vite.log 2>&1 &
+          for i in $(seq 1 25); do
+            if curl -fsS http://127.0.0.1:5173/ > /dev/null; then break; fi
+            sleep 1
+          done
+
+      - name: Run 300 Load & Performance Checks & Build Excel Workbook
+        working-directory: testing
+        env:
+          MILLX_WEB_URL: http://127.0.0.1:5173
+          MILLX_API_URL: http://127.0.0.1/millx_api
+        run: |
+          npm ci
+          npm run test:performance
+          npm run build:excel
+
+      - name: Upload Load & Performance Artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: millx-performance-test-artifacts
+          path: |
+            testing/reports/performance-300.json
+            testing/test-cases/Complete_Software_Testing_Suite.xlsx
+          retention-days: 30
