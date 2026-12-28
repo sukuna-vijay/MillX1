@@ -35,9 +35,6 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Setup PHP 8.2
         uses: shivammathur/setup-php@v2
         with:
@@ -69,7 +66,7 @@ jobs:
         working-directory: froentend
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug -Dorg.gradle.java.home="$JAVA_HOME"
 
       - name: Install Testing Dependencies & Run 300 Mobile Checks
         working-directory: testing
