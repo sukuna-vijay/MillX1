@@ -1,0 +1,18 @@
+{
+  "name": "millx-complete-testing-suite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:mobile": "node mobile/run-mobile-300.mjs",
+    "test:website": "node website/run-website-300.mjs",
+    "test:security": "node security/run-security-300.mjs",
+    "test:performance": "node performance/run-performance-300.mjs",
+    "build:excel": "node test-cases/generate-excel.mjs",
+    "test:all": "node run-all.mjs"
+  },
+  "dependencies": {
+    "exceljs": "^4.4.0",
+    "selenium-webdriver": "^4.27.0"
+  }
+}

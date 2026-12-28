@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__ . "/../auth/check_admin.php";
 include "../config/db.php";
 
 echo "Attempting to add 'machine_id' column to 'prices' table...<br>";

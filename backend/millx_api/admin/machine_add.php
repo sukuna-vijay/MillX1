@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__ . "/../auth/check_admin.php";
 header("Content-Type: application/json");
 include '../config/db.php';
 

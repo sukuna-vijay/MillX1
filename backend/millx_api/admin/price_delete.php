@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__ . "/../auth/check_admin.php";
 include "../config/db.php";
 
 $data = json_decode(file_get_contents("php://input"), true);

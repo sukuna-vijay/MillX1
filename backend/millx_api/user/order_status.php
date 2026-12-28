@@ -11,8 +11,8 @@ function catch_error($errno, $errstr, $errfile, $errline) {
 }
 set_error_handler("catch_error");
 
-$headers = getallheaders();
-$authHeader = $headers['Authorization'] ?? '';
+$headers = function_exists('getallheaders') ? getallheaders() : [];
+$authHeader = $headers['Authorization'] ?? $headers['authorization'] ?? $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
 $token = (strpos($authHeader, 'Bearer ') === 0) ? substr($authHeader, 7) : trim($authHeader);
 $token = mysqli_real_escape_string($conn, $token);
 

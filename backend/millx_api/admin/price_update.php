@@ -1,4 +1,5 @@
 <?php
+include_once __DIR__ . "/../auth/check_admin.php";
 include "../config/db.php";
 include "../config/activity_helper.php";
 include "../config/fcm_helper.php";
