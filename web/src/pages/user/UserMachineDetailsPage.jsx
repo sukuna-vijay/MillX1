@@ -123,35 +123,37 @@ export default function UserMachineDetailsPage() {
           {machineProducts.length === 0 ? (
             <div style={{ color: '#718096', fontSize: 14 }}>No machine-specific products listed.</div>
           ) : (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-              {machineProducts.map((p) => (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              {machineProducts.map((p, idx) => (
                 <div
                   key={p.id}
-                  className="card-interactive"
-                  onClick={() => navigate(`/user/products/${p.id}`, { state: { product: p } })}
                   style={{
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
-                    padding: 12,
-                    borderRadius: 14,
-                    border: '1px solid #e2e8f0',
+                    padding: '14px 4px',
+                    borderBottom: idx < machineProducts.length - 1 ? '1px solid #e2e8f0' : 'none',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
                     <img
                       src={resolveMediaUrl(p.image, getProductFallbackImage(p.name))}
                       alt={p.name}
-                      style={{ width: 48, height: 48, borderRadius: 12, objectFit: 'cover' }}
+                      style={{ width: 48, height: 48, borderRadius: 12, objectFit: 'cover', background: '#f1f5f9' }}
+                      onError={(e) => {
+                        e.currentTarget.src = getProductFallbackImage(p.name);
+                      }}
                     />
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: 15 }}>{p.name}</div>
-                      <div style={{ fontSize: 13, color: '#4F7E1C', fontWeight: 700 }}>
-                        ₹{p.price} / {p.unit || 'kg'}
-                      </div>
-                    </div>
+                    <div style={{ fontWeight: 700, fontSize: 16, color: '#1A202C' }}>{p.name}</div>
                   </div>
-                  <span className="btn btn-primary btn-sm">View</span>
+                  <div style={{ display: 'flex', alignItems: 'baseline', gap: 4 }}>
+                    <span style={{ fontSize: 17, color: '#4F7E1C', fontWeight: 800 }}>
+                      Rs {Math.round(Number(p.price) || 0)}
+                    </span>
+                    <span style={{ fontSize: 12, color: '#718096' }}>
+                      / {p.unit || 'kg'}
+                    </span>
+                  </div>
                 </div>
               ))}
             </div>

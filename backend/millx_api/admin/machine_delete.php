@@ -24,23 +24,40 @@ try {
         $unlink->close();
     }
 
-    $del = $conn->prepare("DELETE FROM machines WHERE id = ?");
-    $del->bind_param("i", $id);
-    if ($del->execute()) {
-        $affected = $del->affected_rows;
-        $del->close();
-        if ($affected > 0) {
-            try {
-                logActivity($conn, 'machine_deleted', 'Machine Deleted', "Machine #$id removed", $admin_id ?? null, $id);
-            } catch (Throwable $ignored) {}
-            echo json_encode(["status" => "success", "message" => "Machine deleted successfully"]);
-        } else {
-            echo json_encode(["status" => "error", "message" => "Machine not found or already deleted"]);
+    $deletedOrArchived = false;
+    $actionMessage = "Machine deleted successfully";
+
+    try {
+        $del = $conn->prepare("DELETE FROM machines WHERE id = ?");
+        $del->bind_param("i", $id);
+        if ($del->execute()) {
+            $deletedOrArchived = ($del->affected_rows > 0);
         }
-    } else {
-        $err = $del->error;
         $del->close();
-        echo json_encode(["status" => "error", "message" => "Delete failed: " . $err]);
+    } catch (Throwable $fkEx) {
+        // Historical orders (orders_ibfk_2) prevent hard DELETE; safely archive instead
+        $colCheck = mysqli_query($conn, "SHOW COLUMNS FROM machines LIKE 'is_deleted'");
+        if ($colCheck && mysqli_num_rows($colCheck) === 0) {
+            mysqli_query($conn, "ALTER TABLE machines ADD COLUMN is_deleted TINYINT(1) NOT NULL DEFAULT 0");
+        }
+        $arch = $conn->prepare("UPDATE machines SET is_deleted = 1 WHERE id = ?");
+        if ($arch) {
+            $arch->bind_param("i", $id);
+            if ($arch->execute()) {
+                $deletedOrArchived = ($arch->affected_rows > 0);
+                $actionMessage = "Machine removed (historical orders preserved)";
+            }
+            $arch->close();
+        }
+    }
+
+    if ($deletedOrArchived) {
+        try {
+            logActivity($conn, 'machine_deleted', 'Machine Deleted', "Machine #$id removed", $admin_id ?? null, $id);
+        } catch (Throwable $ignored) {}
+        echo json_encode(["status" => "success", "message" => $actionMessage]);
+    } else {
+        echo json_encode(["status" => "error", "message" => "Machine not found or already deleted"]);
     }
 } catch (Throwable $e) {
     echo json_encode(["status" => "error", "message" => "Delete failed: " . $e->getMessage()]);
