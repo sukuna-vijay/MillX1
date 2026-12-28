@@ -27,6 +27,7 @@ export default function AdminMachinesPage() {
   const [imageFile, setImageFile] = useState(null);
   const [machineProducts, setMachineProducts] = useState([]);
   const [saving, setSaving] = useState(false);
+  const [feedback, setFeedback] = useState({ type: '', text: '' });
 
   useEffect(() => {
     apiClient
@@ -70,7 +71,9 @@ export default function AdminMachinesPage() {
 
   const handleSave = async (e) => {
     e.preventDefault();
+    if (saving) return;
     setSaving(true);
+    setFeedback({ type: '', text: '' });
     try {
       const fd = new FormData();
       if (editing) fd.append('id', String(editing.id));
@@ -83,28 +86,57 @@ export default function AdminMachinesPage() {
       if (imageFile) fd.append('image', imageFile);
 
       const endpoint = editing ? 'admin/machine_update.php' : 'admin/machine_add.php';
-      await apiClient.post(endpoint, fd);
+      const res = await apiClient.post(endpoint, fd);
+      if (res.data?.status === 'error') {
+        setFeedback({ type: 'error', text: res.data.message || 'Failed to save machine' });
+        return;
+      }
       setModalOpen(false);
+      setFeedback({ type: 'success', text: res.data?.message || 'Machine saved successfully' });
       triggerSync();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || err.message || 'Request failed. Please retry.' });
     } finally {
       setSaving(false);
     }
   };
 
   const handleQuickStatus = async (m, backendStatus) => {
-    await apiClient.post('admin/machine_status_update.php', {
-      id: String(m.id),
-      status: backendStatus,
-    });
-    triggerSync();
+    if (saving) return;
+    setSaving(true);
+    setFeedback({ type: '', text: '' });
+    try {
+      const res = await apiClient.post('admin/machine_status_update.php', {
+        id: String(m.id),
+        status: backendStatus,
+      });
+      if (res.data?.status === 'error') {
+        setFeedback({ type: 'error', text: res.data.message || 'Status update failed' });
+        return;
+      }
+      setFeedback({ type: 'success', text: 'Machine status updated' });
+      triggerSync();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || err.message || 'Status update failed' });
+    } finally {
+      setSaving(false);
+    }
   };
 
   const handleDelete = async () => {
-    if (!deleteTarget) return;
+    if (!deleteTarget || saving) return;
     setSaving(true);
+    setFeedback({ type: '', text: '' });
     try {
-      await apiClient.post('admin/machine_delete.php', { id: Number(deleteTarget.id) });
+      const res = await apiClient.post('admin/machine_delete.php', { id: Number(deleteTarget.id) });
+      if (res.data?.status === 'error') {
+        setFeedback({ type: 'error', text: res.data.message || 'Delete failed' });
+        return;
+      }
+      setFeedback({ type: 'success', text: 'Machine deleted successfully' });
       triggerSync();
+    } catch (err) {
+      setFeedback({ type: 'error', text: err.response?.data?.message || err.message || 'Delete failed' });
     } finally {
       setSaving(false);
       setDeleteTarget(null);
@@ -122,6 +154,12 @@ export default function AdminMachinesPage() {
           <Plus size={18} /> Add Machine
         </button>
       </div>
+
+      {feedback.text && (
+        <div className={`alert ${feedback.type === 'success' ? 'alert-success' : 'alert-error'}`}>
+          {feedback.text}
+        </div>
+      )}
 
       {loading ? (
         <div className="card">Loading machines...</div>

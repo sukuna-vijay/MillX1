@@ -14,8 +14,8 @@ public class ApiClient {
             final SessionManager sessionManager = new SessionManager(App.getContext());
             okhttp3.OkHttpClient client = new okhttp3.OkHttpClient.Builder()
                     .connectTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-                    .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
-                    .writeTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
+                    .readTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
+                    .writeTimeout(30, java.util.concurrent.TimeUnit.SECONDS)
                     .addInterceptor(chain -> {
                         okhttp3.Request original = chain.request();
                         String token = sessionManager.getAuthToken();

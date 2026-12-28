@@ -8,6 +8,12 @@
  */
 
 function getFcmAccessToken($serviceAccountPath) {
+    static $cached = null;
+    static $checked = false;
+    if ($checked) {
+        return $cached;
+    }
+    $checked = true;
     if (!file_exists($serviceAccountPath)) {
         return null;
     }
@@ -82,7 +88,8 @@ function sendFcmPushToToken($conn, $auth, $fcmToken, $title, $message, $type, $r
     $ch = curl_init($url);
     curl_setopt($ch, CURLOPT_POST, true);
     curl_setopt($ch, CURLOPT_RETURNTRANSFER, true);
-    curl_setopt($ch, CURLOPT_TIMEOUT, 8);
+    curl_setopt($ch, CURLOPT_CONNECTTIMEOUT, 2);
+    curl_setopt($ch, CURLOPT_TIMEOUT, 3);
     curl_setopt($ch, CURLOPT_HTTPHEADER, [
         'Authorization: Bearer ' . $auth['access_token'],
         'Content-Type: application/json'

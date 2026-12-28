@@ -30,12 +30,12 @@ export function SyncProvider({ children }) {
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
 
-    // Automatic 5-second background sync when tab is visible
+    // Automatic 10-second background sync when tab is visible
     const interval = setInterval(() => {
       if (document.visibilityState === 'visible' && navigator.onLine) {
         triggerSync();
       }
-    }, 5000);
+    }, 10000);
 
     return () => {
       window.removeEventListener('online', onOnline);
