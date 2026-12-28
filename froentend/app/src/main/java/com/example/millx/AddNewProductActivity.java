@@ -106,17 +106,31 @@ public class AddNewProductActivity extends AppCompatActivity {
             imagePart = MultipartBody.Part.createFormData("image", photoFile.getName(), requestFile);
         }
 
-        RequestBody machineIdPart = RequestBody.create(MediaType.parse("text/plain"), "");
+        RequestBody machineIdPart = RequestBody.create(MediaType.parse("text/plain"), "0");
+        MaterialButton btnAddProduct = findViewById(R.id.btn_add_product);
+        if (btnAddProduct != null) btnAddProduct.setEnabled(false);
 
         ApiService apiService = ApiClient.getClient().create(ApiService.class);
         apiService.addProduct(namePart, pricePart, unitPart, descPart, machineIdPart, imagePart)
                 .enqueue(new Callback<ResponseBody>() {
                     @Override
                     public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                        if (response.isSuccessful()) {
-                            Toast.makeText(AddNewProductActivity.this, "Product added successfully", Toast.LENGTH_SHORT)
-                                    .show();
-                            finish();
+                        if (btnAddProduct != null) btnAddProduct.setEnabled(true);
+                        if (response.isSuccessful() && response.body() != null) {
+                            try {
+                                org.json.JSONObject json = new org.json.JSONObject(response.body().string());
+                                String st = json.optString("status", "");
+                                String msg = json.optString("message", "Product added successfully");
+                                if ("success".equalsIgnoreCase(st)) {
+                                    Toast.makeText(AddNewProductActivity.this, msg, Toast.LENGTH_SHORT).show();
+                                    finish();
+                                } else {
+                                    Toast.makeText(AddNewProductActivity.this, "Failed: " + msg, Toast.LENGTH_LONG).show();
+                                }
+                            } catch (Exception e) {
+                                Toast.makeText(AddNewProductActivity.this, "Product added successfully", Toast.LENGTH_SHORT).show();
+                                finish();
+                            }
                         } else {
                             Toast.makeText(AddNewProductActivity.this, "Failed to add product: " + response.code(),
                                     Toast.LENGTH_SHORT).show();
@@ -125,6 +139,7 @@ public class AddNewProductActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<ResponseBody> call, Throwable t) {
+                        if (btnAddProduct != null) btnAddProduct.setEnabled(true);
                         Toast.makeText(AddNewProductActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT)
                                 .show();
                     }

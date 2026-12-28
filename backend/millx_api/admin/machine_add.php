@@ -24,8 +24,8 @@ if (!file_exists($target_dir)) {
 if (isset($_POST['name'])) {
     $machine_name = $_POST['name'];
     $machine_status = $_POST['status'] ?? 'Running';
-    $min_capacity = $_POST['min'] ?? 0;
-    $max_capacity = $_POST['max'] ?? 0;
+    $min_capacity = (isset($_POST['min']) && is_numeric(trim($_POST['min']))) ? intval($_POST['min']) : 0;
+    $max_capacity = (isset($_POST['max']) && is_numeric(trim($_POST['max']))) ? intval($_POST['max']) : 0;
     $unit = $_POST['unit'] ?? 'kg';
     $description = $_POST['description'] ?? '';
 

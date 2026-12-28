@@ -138,14 +138,30 @@ public class EditProductActivity extends AppCompatActivity {
             imagePart = MultipartBody.Part.createFormData("image", photoFile.getName(), requestFile);
         }
 
+        MaterialButton btnSave = findViewById(R.id.btn_save);
+        if (btnSave != null) btnSave.setEnabled(false);
+
         ApiService apiService = ApiClient.getClient().create(ApiService.class);
         apiService.updateProduct(idPart, namePart, pricePart, unitPart, descPart, imagePart)
                 .enqueue(new Callback<ResponseBody>() {
                     @Override
                     public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                        if (response.isSuccessful()) {
-                            Toast.makeText(EditProductActivity.this, "Product updated", Toast.LENGTH_SHORT).show();
-                            finish();
+                        if (btnSave != null) btnSave.setEnabled(true);
+                        if (response.isSuccessful() && response.body() != null) {
+                            try {
+                                org.json.JSONObject json = new org.json.JSONObject(response.body().string());
+                                String st = json.optString("status", "");
+                                String msg = json.optString("message", "Product updated");
+                                if ("success".equalsIgnoreCase(st)) {
+                                    Toast.makeText(EditProductActivity.this, msg, Toast.LENGTH_SHORT).show();
+                                    finish();
+                                } else {
+                                    Toast.makeText(EditProductActivity.this, "Update failed: " + msg, Toast.LENGTH_LONG).show();
+                                }
+                            } catch (Exception e) {
+                                Toast.makeText(EditProductActivity.this, "Product updated", Toast.LENGTH_SHORT).show();
+                                finish();
+                            }
                         } else {
                             Toast.makeText(EditProductActivity.this, "Update failed: " + response.code(),
                                     Toast.LENGTH_SHORT).show();
@@ -154,6 +170,7 @@ public class EditProductActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<ResponseBody> call, Throwable t) {
+                        if (btnSave != null) btnSave.setEnabled(true);
                         Toast.makeText(EditProductActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT).show();
                     }
                 });

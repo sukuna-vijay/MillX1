@@ -348,10 +348,12 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
 
     private void updateMachine() {
         String name = editName.getText().toString().trim();
-        String minCap = "";
-        String maxCap = "";
-        String unit = "";
-        String description = "";
+        String minCap = (machine != null && machine.getMinCapacity() != null && !machine.getMinCapacity().trim().isEmpty())
+                ? machine.getMinCapacity().trim() : "0";
+        String maxCap = (machine != null && machine.getMaxCapacity() != null && !machine.getMaxCapacity().trim().isEmpty())
+                ? machine.getMaxCapacity().trim() : "0";
+        String unit = (machine != null && machine.getUnit() != null) ? machine.getUnit() : "";
+        String description = (machine != null && machine.getDescription() != null) ? machine.getDescription() : "";
 
         if (name.isEmpty()) {
             Toast.makeText(this, "Name is required", Toast.LENGTH_SHORT).show();
@@ -363,6 +365,9 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
             Toast.makeText(this, "Invalid machine ID", Toast.LENGTH_SHORT).show();
             return;
         }
+
+        MaterialButton btnSave = findViewById(R.id.btn_save);
+        if (btnSave != null) btnSave.setEnabled(false);
 
         // Prepare RequestBody
         RequestBody idPart = RequestBody.create(MediaType.parse("text/plain"), String.valueOf(id));
@@ -385,10 +390,22 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
                 .enqueue(new Callback<ResponseBody>() {
                     @Override
                     public void onResponse(Call<ResponseBody> call, Response<ResponseBody> response) {
-                        if (response.isSuccessful()) {
-                            Toast.makeText(EditMachineDetailsActivity.this, "Machine updated successfully",
-                                    Toast.LENGTH_SHORT).show();
-                            finish();
+                        if (btnSave != null) btnSave.setEnabled(true);
+                        if (response.isSuccessful() && response.body() != null) {
+                            try {
+                                org.json.JSONObject json = new org.json.JSONObject(response.body().string());
+                                String st = json.optString("status", "");
+                                String msg = json.optString("message", "Machine updated successfully");
+                                if ("success".equalsIgnoreCase(st)) {
+                                    Toast.makeText(EditMachineDetailsActivity.this, msg, Toast.LENGTH_SHORT).show();
+                                    finish();
+                                } else {
+                                    Toast.makeText(EditMachineDetailsActivity.this, "Update failed: " + msg, Toast.LENGTH_LONG).show();
+                                }
+                            } catch (Exception e) {
+                                Toast.makeText(EditMachineDetailsActivity.this, "Machine updated successfully", Toast.LENGTH_SHORT).show();
+                                finish();
+                            }
                         } else {
                             Toast.makeText(EditMachineDetailsActivity.this, "Update failed: " + response.code(),
                                     Toast.LENGTH_SHORT).show();
@@ -397,6 +414,7 @@ public class EditMachineDetailsActivity extends AppCompatActivity {
 
                     @Override
                     public void onFailure(Call<ResponseBody> call, Throwable t) {
+                        if (btnSave != null) btnSave.setEnabled(true);
                         Toast.makeText(EditMachineDetailsActivity.this, "Error: " + t.getMessage(), Toast.LENGTH_SHORT)
                                 .show();
                     }

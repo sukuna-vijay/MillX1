@@ -36,7 +36,7 @@ public class AddNewMachineActivity extends AppCompatActivity {
 
     private android.widget.EditText editName, editId, editCapacity;
     private android.widget.TextView editUnit;
-    private String currentStatus = "active";
+    private String currentStatus = "Running";
     private Bitmap selectedBitmap;
 
     @Override
